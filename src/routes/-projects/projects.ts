@@ -1,6 +1,7 @@
+import { queryOptions } from '@tanstack/react-query'
 import * as z from 'zod/mini'
-import { fetchJson } from '../../lib/fetchJson'
-import { previewStateSchema, simulatePreview, type PreviewState } from '../../lib/preview'
+import { fetchJson } from '../../shared/lib/fetchJson'
+import { previewStateSchema, simulatePreview, type PreviewState } from '../../shared/lib/preview'
 
 export const PROJECT_STATUS = {
   on_track: { label: 'On track', tone: 'bg-success-soft text-success' },
@@ -54,6 +55,13 @@ export async function loadProjects(
   if (import.meta.env.DEV && preview) return simulatePreview(preview, [], signal)
   const { projects } = await fetchJson(PROJECTS_URL, projectsResponseSchema, { signal })
   return projects
+}
+
+export function projectsQuery(preview: PreviewState | undefined) {
+  return queryOptions({
+    queryKey: ['projects', preview ?? 'live'],
+    queryFn: ({ signal }) => loadProjects(preview, signal)
+  })
 }
 
 export function filterProjects(projects: readonly Project[], query: string): Project[] {

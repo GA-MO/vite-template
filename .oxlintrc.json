@@ -67,7 +67,7 @@
   },
   "overrides": [
     {
-      "files": ["src/routes/**/*.tsx"],
+      "files": ["src/routes/**/*.tsx", ".storybook/**/*.tsx"],
       "rules": {
         "react/only-export-components": "off"
       }

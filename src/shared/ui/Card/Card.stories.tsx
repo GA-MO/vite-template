@@ -1,25 +1,22 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
+import preview from '#storybook/preview'
 import { expect, fn } from 'storybook/test'
 import { Button } from '../Button/Button'
 import { Card } from './Card'
 
-const meta = {
+const meta = preview.meta({
   component: Card,
   args: {
     title: 'Atlas migration',
     description: 'Move the billing service to the new cluster.',
     children: <p className='text-sm text-fg-muted'>12 of 18 tasks done. Next review on Friday.</p>
   }
-} satisfies Meta<typeof Card>
-
-export default meta
-type Story = StoryObj<typeof meta>
+})
 
 const onRetry = fn()
 
-export const Default: Story = {}
+export const Default = meta.story()
 
-export const WithActionsAndFooter: Story = {
+export const WithActionsAndFooter = meta.story({
   args: {
     actions: (
       <Button variant='secondary' size='sm'>
@@ -28,9 +25,9 @@ export const WithActionsAndFooter: Story = {
     ),
     footer: 'Updated 2 hours ago'
   }
-}
+})
 
-export const Loading: Story = {
+export const Loading = meta.story({
   args: { state: { kind: 'loading' } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('article', { name: 'Atlas migration' })).toHaveAttribute(
@@ -39,9 +36,9 @@ export const Loading: Story = {
     )
     await expect(canvas.getByText('Loading')).toBeInTheDocument()
   }
-}
+})
 
-export const Empty: Story = {
+export const Empty = meta.story({
   args: {
     state: {
       kind: 'empty',
@@ -50,9 +47,9 @@ export const Empty: Story = {
       action: <Button size='sm'>Add task</Button>
     }
   }
-}
+})
 
-export const Failed: Story = {
+export const Failed = meta.story({
   args: {
     state: {
       kind: 'error',
@@ -67,9 +64,9 @@ export const Failed: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
     await expect(onRetry).toHaveBeenCalledOnce()
   }
-}
+})
 
-export const Retrying: Story = {
+export const Retrying = meta.story({
   args: {
     state: {
       kind: 'error',
@@ -82,9 +79,9 @@ export const Retrying: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('button', { name: 'Retrying' })).toBeDisabled()
   }
-}
+})
 
-export const LongText: Story = {
+export const LongText = meta.story({
   args: {
     title:
       'Regional infrastructure modernisation programme for the northern distribution centres and partner warehouses',
@@ -97,4 +94,4 @@ export const LongText: Story = {
     ),
     footer: 'Owned by Margaret Oyelaran-Whitfield, Operations Excellence'
   }
-}
+})

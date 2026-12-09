@@ -1,31 +1,28 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
+import preview from '#storybook/preview'
 import { expect, fn } from 'storybook/test'
 import { Button } from './Button'
 
-const meta = {
+const meta = preview.meta({
   component: Button,
   args: { children: 'Save changes', onClick: fn() }
-} satisfies Meta<typeof Button>
+})
 
-export default meta
-type Story = StoryObj<typeof meta>
-
-export const Primary: Story = {
+export const Primary = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Save changes' }))
     await expect(args.onClick).toHaveBeenCalledOnce()
   }
-}
+})
 
-export const Secondary: Story = { args: { variant: 'secondary' } }
+export const Secondary = meta.story({ args: { variant: 'secondary' } })
 
-export const Ghost: Story = { args: { variant: 'ghost', children: 'Cancel' } }
+export const Ghost = meta.story({ args: { variant: 'ghost', children: 'Cancel' } })
 
-export const Danger: Story = { args: { variant: 'danger', children: 'Delete project' } }
+export const Danger = meta.story({ args: { variant: 'danger', children: 'Delete project' } })
 
-export const Small: Story = { args: { size: 'sm' } }
+export const Small = meta.story({ args: { size: 'sm' } })
 
-export const WithIcon: Story = {
+export const WithIcon = meta.story({
   args: {
     icon: (
       <svg aria-hidden viewBox='0 0 16 16' className='size-4' fill='currentColor'>
@@ -34,28 +31,28 @@ export const WithIcon: Story = {
     ),
     children: 'New project'
   }
-}
+})
 
-export const Loading: Story = {
+export const Loading = meta.story({
   args: { loading: true, children: 'Saving' },
   play: async ({ canvas }) => {
     const button = canvas.getByRole('button', { name: 'Saving' })
     await expect(button).toBeDisabled()
     await expect(button).toHaveAttribute('aria-busy', 'true')
   }
-}
+})
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: { disabled: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('button')).toBeDisabled()
   }
-}
+})
 
-export const LongLabel: Story = {
+export const LongLabel = meta.story({
   args: {
     children: 'Send the quarterly delivery report to every stakeholder on the distribution list'
   }
-}
+})
 
-export const FullWidth: Story = { args: { fullWidth: true } }
+export const FullWidth = meta.story({ args: { fullWidth: true } })

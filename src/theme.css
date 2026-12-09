@@ -1,0 +1,68 @@
+:root {
+  --brand: oklch(51% 0.21 264);
+  --neutral-tint: 0.012;
+  --radius: 0.5rem;
+  --font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --density: 1;
+}
+
+[data-theme='forest'] {
+  --brand: oklch(48% 0.12 160);
+  --neutral-tint: 0.008;
+  --radius: 0.75rem;
+}
+
+[data-theme='ember'] {
+  --brand: oklch(50% 0.17 32);
+  --neutral-tint: 0.01;
+  --radius: 0.25rem;
+  --density: 0.875;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-white: oklch(100% 0 0);
+  --color-canvas: oklch(from var(--brand) 98.4% calc(var(--neutral-tint) * 0.4) h);
+  --color-surface: oklch(100% 0 0);
+  --color-surface-muted: oklch(from var(--brand) 96.7% calc(var(--neutral-tint) * 0.5) h);
+  --color-border: oklch(from var(--brand) 92.4% calc(var(--neutral-tint) * 0.6) h);
+  --color-border-strong: oklch(from var(--brand) 86.5% var(--neutral-tint) h);
+  --color-fg: oklch(from var(--brand) 21% calc(var(--neutral-tint) * 1.6) h);
+  --color-fg-muted: oklch(from var(--brand) 44.6% calc(var(--neutral-tint) * 1.6) h);
+  --color-fg-subtle: oklch(from var(--brand) 51% calc(var(--neutral-tint) * 1.4) h);
+  --color-accent: var(--brand);
+  --color-accent-hover: oklch(from var(--brand) calc(l - 0.06) c h);
+  --color-accent-active: oklch(from var(--brand) calc(l - 0.11) c h);
+  --color-accent-soft: oklch(from var(--brand) 95.5% calc(c * 0.12) h);
+  --color-accent-fg: oklch(100% 0 0);
+  --color-success: oklch(50% 0.13 150);
+  --color-success-soft: oklch(96.2% 0.044 157);
+  --color-warning: oklch(52% 0.14 70);
+  --color-warning-soft: oklch(96.2% 0.059 95);
+  --color-danger: oklch(52% 0.2 27);
+  --color-danger-hover: oklch(46% 0.19 27);
+  --color-danger-soft: oklch(96.3% 0.018 17);
+  --color-danger-fg: oklch(100% 0 0);
+  --color-overlay: oklch(from var(--brand) 21% calc(var(--neutral-tint) * 1.6) h / 0.4);
+
+  --font-*: initial;
+  --font-sans: var(--font);
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --spacing: calc(0.25rem * var(--density));
+
+  --radius-*: initial;
+  --radius-control: var(--radius);
+  --radius-card: calc(var(--radius) * 1.75);
+
+  --shadow-*: initial;
+  --shadow-card:
+    0 1px 2px oklch(from var(--brand) 21% 0.02 h / 0.05),
+    0 1px 3px oklch(from var(--brand) 21% 0.02 h / 0.04);
+  --shadow-control: 0 1px 2px oklch(from var(--brand) 21% 0.02 h / 0.06);
+  --shadow-popover:
+    0 4px 12px oklch(from var(--brand) 21% 0.02 h / 0.08),
+    0 1px 3px oklch(from var(--brand) 21% 0.02 h / 0.06);
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+}

@@ -59,29 +59,20 @@ function CardStateBody({ state }: { state: CardState }) {
       return (
         <>
           <span className='sr-only'>Loading</span>
-          {state.skeleton ?? <CardSkeleton lines={state.lines ?? 3} />}
+          <div aria-hidden>{state.skeleton ?? <CardSkeleton lines={state.lines ?? 3} />}</div>
         </>
       )
     case 'empty':
       return (
-        <CardMessage title={state.title} description={state.description} action={state.action} />
+        <StateMessage title={state.title} description={state.description} action={state.action} />
       )
     case 'error':
       return (
         <div role='alert'>
-          <CardMessage
+          <StateMessage
             title={state.title}
             description={state.description}
-            action={
-              <Button
-                variant='secondary'
-                size='sm'
-                loading={state.retrying ?? false}
-                onClick={state.onRetry}
-              >
-                {state.retrying ? 'Retrying' : 'Try again'}
-              </Button>
-            }
+            action={<RetryButton onRetry={state.onRetry} retrying={state.retrying ?? false} />}
           />
         </div>
       )
@@ -90,7 +81,7 @@ function CardStateBody({ state }: { state: CardState }) {
 
 function CardSkeleton({ lines }: { lines: number }) {
   return (
-    <div aria-hidden className='flex flex-col gap-3 py-1'>
+    <div className='flex flex-col gap-3 py-1'>
       {Array.from({ length: lines }, (_, index) => (
         <div
           key={index}
@@ -104,13 +95,21 @@ function CardSkeleton({ lines }: { lines: number }) {
   )
 }
 
-interface CardMessageProps {
+export function RetryButton({ onRetry, retrying }: { onRetry: () => void; retrying: boolean }) {
+  return (
+    <Button variant='secondary' size='sm' loading={retrying} onClick={onRetry}>
+      {retrying ? 'Retrying' : 'Try again'}
+    </Button>
+  )
+}
+
+export interface StateMessageProps {
   title: string
   description: string | undefined
   action: ReactNode
 }
 
-function CardMessage({ title, description, action }: CardMessageProps) {
+export function StateMessage({ title, description, action }: StateMessageProps) {
   return (
     <div className='flex flex-col items-start gap-3 rounded-control bg-surface-muted px-4 py-4'>
       <div className='min-w-0'>

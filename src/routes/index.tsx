@@ -1,14 +1,15 @@
+import { useQueryErrorResetBoundary, useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, useRouter, type ErrorComponentProps } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
-import { Button } from '../components/Button/Button'
-import { Card, type CardState } from '../components/Card/Card'
-import { Field, type FieldProps } from '../components/Field/Field'
-import { cx } from '../lib/cx'
-import { describeRequestError, isAccessDenied } from '../lib/fetchJson'
+import { useEffect, type ReactNode } from 'react'
+import { Button } from '../shared/ui/Button/Button'
+import { Card, type CardState } from '../shared/ui/Card/Card'
+import { Field, type FieldProps } from '../shared/ui/Field/Field'
+import { cx } from '../shared/lib/cx'
+import { describeRequestError, isAccessDenied } from '../shared/lib/fetchJson'
 import {
   filterProjects,
   formatDueDate,
-  loadProjects,
+  projectsQuery,
   PROJECT_STATUS,
   projectsSearchSchema,
   summarizeProjects,
@@ -18,15 +19,15 @@ import {
 export const Route = createFileRoute('/')({
   validateSearch: projectsSearchSchema,
   loaderDeps: ({ search }) => ({ state: search.state }),
-  loader: ({ deps, abortController }) => loadProjects(deps.state, abortController.signal),
+  loader: ({ context, deps }) => context.queryClient.ensureQueryData(projectsQuery(deps.state)),
   pendingComponent: ProjectsPending,
   errorComponent: ProjectsError,
   component: ProjectsPage
 })
 
 function ProjectsPage() {
-  const projects = Route.useLoaderData()
-  const { q = '' } = Route.useSearch()
+  const { q = '', state } = Route.useSearch()
+  const { data: projects } = useSuspenseQuery(projectsQuery(state))
   const navigate = Route.useNavigate()
   const visible = filterProjects(projects, q)
   const summary = summarizeProjects(projects)
@@ -130,6 +131,10 @@ function ProjectsPending() {
 
 function ProjectsError({ error }: ErrorComponentProps) {
   const router = useRouter()
+  const queryErrorResetBoundary = useQueryErrorResetBoundary()
+  useEffect(() => {
+    queryErrorResetBoundary.reset()
+  }, [queryErrorResetBoundary])
   const state: CardState = isAccessDenied(error)
     ? {
         kind: 'empty',

@@ -1,38 +1,35 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
+import preview from '#storybook/preview'
 import { expect } from 'storybook/test'
 import { Field } from './Field'
 
-const meta = {
+const meta = preview.meta({
   component: Field,
   args: { label: 'Project name', placeholder: 'Northwind onboarding' }
-} satisfies Meta<typeof Field>
+})
 
-export default meta
-type Story = StoryObj<typeof meta>
-
-export const Empty: Story = {
+export const Empty = meta.story({
   play: async ({ canvas, userEvent }) => {
     const input = canvas.getByLabelText('Project name')
     await expect(input).toHaveValue('')
     await userEvent.type(input, 'Atlas')
     await expect(input).toHaveValue('Atlas')
   }
-}
+})
 
-export const Filled: Story = { args: { defaultValue: 'Atlas migration' } }
+export const Filled = meta.story({ args: { defaultValue: 'Atlas migration' } })
 
-export const WithHint: Story = {
+export const WithHint = meta.story({
   args: { hint: 'Shown to everyone in the workspace.' },
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText('Project name')).toHaveAccessibleDescription(
       'Shown to everyone in the workspace.'
     )
   }
-}
+})
 
-export const Required: Story = { args: { required: true } }
+export const Required = meta.story({ args: { required: true } })
 
-export const Invalid: Story = {
+export const Invalid = meta.story({
   args: {
     defaultValue: 'A',
     error: 'Use at least 3 characters.',
@@ -45,16 +42,16 @@ export const Invalid: Story = {
       'Use at least 3 characters. Shown to everyone in the workspace.'
     )
   }
-}
+})
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: { disabled: true, defaultValue: 'Atlas migration' },
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText('Project name')).toBeDisabled()
   }
-}
+})
 
-export const WithIcon: Story = {
+export const WithIcon = meta.story({
   args: {
     label: 'Search projects',
     hideLabel: true,
@@ -67,13 +64,13 @@ export const WithIcon: Story = {
       </svg>
     )
   }
-}
+})
 
-export const HiddenLabel: Story = {
+export const HiddenLabel = meta.story({
   args: { label: 'Search projects', hideLabel: true, type: 'search', placeholder: 'Search' }
-}
+})
 
-export const LongText: Story = {
+export const LongText = meta.story({
   args: {
     label: 'Billing contact for the regional infrastructure modernisation programme',
     defaultValue:
@@ -81,4 +78,4 @@ export const LongText: Story = {
     hint: 'Invoices, renewal notices and the annual compliance statement are sent to this address.',
     error: 'This address bounced last week. Check the spelling or use another contact.'
   }
-}
+})
