@@ -53,7 +53,9 @@ grep -q '<div id="root">' served-index.html
 SCRIPT_PATH="$(grep -o '/assets/index-[^"]*\.js' dist/index.html | head -n 1)"
 test -n "$SCRIPT_PATH"
 curl -fs "$BASE_URL$SCRIPT_PATH" -o served-bundle.js
-grep -q 'react.memo_cache_sentinel' served-bundle.js
+test -s served-bundle.js
+grep -l 'react.memo_cache_sentinel' dist/assets/routes-*.js >/dev/null ||
+  { echo '✗ route chunks have no React Compiler output' >&2; exit 1; }
 curl -fs "$BASE_URL/api/projects.json" -o served-projects.json
 grep -q '"projects"' served-projects.json
 

@@ -3,7 +3,7 @@ import path from 'node:path'
 import ts from 'typescript'
 
 const TOOL_DIRECTIVE = /^\/[/*]\s*(@ts-expect-error|oxlint-disable|prettier-ignore|\/\s*<reference)/
-const ARBITRARY_VALUE = [/[\w-][[(]/, /\/[[(]/, /(?:^|:)!?\[[\w-]+:[^\]]+\]/]
+const ARBITRARY_VALUE = [/[\w-][[(]/, /\/[[(]/, /(?:^|:)!?\[[\w-]+:[^\]]+\]/, /(?:^|:)\[[^\]]+\]:/]
 
 function isArbitraryClass(token: string): boolean {
   return ARBITRARY_VALUE.some((pattern) => pattern.test(token))

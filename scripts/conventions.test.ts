@@ -58,7 +58,11 @@ describe('findArbitraryValues', () => {
     'p-(--gap,4px)',
     'w-[calc(100%-theme(spacing[2]))]',
     'data-[state=open]:block',
-    'hover:[mask-type:luminance]'
+    'hover:[mask-type:luminance]',
+    '[&>svg]:size-4',
+    '[&_p]:mt-2',
+    '*:[&_p]:mt-2',
+    '[.is-open_&]:block'
   ])('flags %s', (className) => {
     expect(findArbitraryValues('a.tsx', `const c = 'flex ${className}'`)).toHaveLength(1)
   })
