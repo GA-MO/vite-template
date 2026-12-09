@@ -1,0 +1,58 @@
+{
+  "projects": [
+    {
+      "id": "prj_atlas",
+      "name": "Atlas billing migration",
+      "client": "Northwind Holdings",
+      "owner": "Priya Raman",
+      "status": "on_track",
+      "progress": 72,
+      "dueDate": "2027-01-15"
+    },
+    {
+      "id": "prj_harbor",
+      "name": "Harbor customer portal",
+      "client": "Bluewater Logistics",
+      "owner": "Daniel Okafor",
+      "status": "at_risk",
+      "progress": 41,
+      "dueDate": "2026-12-22"
+    },
+    {
+      "id": "prj_meridian",
+      "name": "Regional infrastructure modernisation for the northern distribution centres",
+      "client": "Meridian Freight & Warehousing Cooperative",
+      "owner": "Margaret Oyelaran-Whitfield",
+      "status": "blocked",
+      "progress": 18,
+      "dueDate": "2027-03-01"
+    },
+    {
+      "id": "prj_lumen",
+      "name": "Lumen analytics dashboard",
+      "client": "Lumen Health",
+      "owner": "Kenji Watanabe",
+      "status": "on_track",
+      "progress": 88,
+      "dueDate": "2026-12-19"
+    },
+    {
+      "id": "prj_orchard",
+      "name": "Orchard mobile checkout",
+      "client": "Orchard Grocers",
+      "owner": "Sofia Lindqvist",
+      "status": "done",
+      "progress": 100,
+      "dueDate": "2026-11-28"
+    },
+    {
+      "id": "prj_summit",
+      "name": "Summit onboarding flow",
+      "client": "Summit Credit Union",
+      "owner": "Marcus Bell",
+      "status": "on_track",
+      "progress": 56,
+      "dueDate": "2027-02-06"
+    }
+  ]
+}

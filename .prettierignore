@@ -1,0 +1,5 @@
+bun.lock
+src/routeTree.gen.ts
+storybook-static
+dist
+coverage
