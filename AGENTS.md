@@ -35,6 +35,7 @@ src/
   features/<name>/      a slice used by several routes; others import only its index.ts
   shared/ui/<Name>/     components with a second user, each with <Name>.stories.tsx
   shared/lib/           framework-free helpers with a second user
+  router.ts             createAppRouter: route tree, query context, pending timing
   theme.css             the theme: knobs on :root, semantic tokens in @theme
   styles.css            Tailwind import and the few custom utilities
 public/api/             sample JSON served in dev and preview

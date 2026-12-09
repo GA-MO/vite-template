@@ -33,3 +33,11 @@ Each router in a minimal two-route app with one loader, built with Vite 8, gzip 
 React Router 8 in data mode has loaders too and is what `react-template` uses. Its types for
 links and search params are weaker, and it costs more bytes here. Pick it for a project that
 needs to share routes with a React Router app.
+
+## Pending UI after 300 ms
+
+`src/router.ts` creates the router for the app and for stories. It sets `defaultPendingMs` to
+300 instead of the router's default of 1000, so a slow loader shows its skeleton after 0.3 s, not
+after a full second of a blank page. Loads that finish faster than 300 ms never flash a skeleton.
+The `App` story `SkeletonSoonAfterNavigation` fails when the skeleton takes longer than 700 ms;
+with the default it took 1043 ms.
