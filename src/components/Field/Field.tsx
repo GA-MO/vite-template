@@ -7,8 +7,8 @@ export interface FieldProps extends Omit<
 > {
   label: string
   hideLabel?: boolean
-  hint?: string
-  error?: string
+  hint?: string | undefined
+  error?: string | undefined
 }
 
 export function Field({

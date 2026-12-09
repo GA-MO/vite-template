@@ -69,7 +69,7 @@ export function summarizeProjects(projects: readonly Project[]) {
   return {
     active: count(['on_track', 'at_risk', 'blocked']),
     onTrack: count(['on_track']),
-    needsAttention: count(['at_risk', 'blocked'])
+    behind: count(['at_risk', 'blocked'])
   }
 }
 

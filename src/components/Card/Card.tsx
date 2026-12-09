@@ -4,18 +4,18 @@ import { Button } from '../Button/Button'
 
 export type CardState =
   | { kind: 'loading'; lines?: number }
-  | { kind: 'empty'; title: string; description?: string; action?: ReactNode }
+  | { kind: 'empty'; title: string; description?: string | undefined; action?: ReactNode }
   | {
       kind: 'error'
       title: string
-      description?: string
+      description?: string | undefined
       onRetry: () => void
       retrying?: boolean
     }
 
 export interface CardProps {
   title: string
-  description?: string
+  description?: string | undefined
   actions?: ReactNode
   footer?: ReactNode
   state?: CardState | undefined

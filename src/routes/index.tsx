@@ -2,7 +2,7 @@ import { createFileRoute, useRouter, type ErrorComponentProps } from '@tanstack/
 import { useTransition, type ReactNode } from 'react'
 import { Button } from '../components/Button/Button'
 import { Card, type CardState } from '../components/Card/Card'
-import { Field } from '../components/Field/Field'
+import { Field, type FieldProps } from '../components/Field/Field'
 import { cx } from '../lib/cx'
 import { describeRequestError } from '../lib/fetchJson'
 import {
@@ -37,30 +37,33 @@ function ProjectsPage() {
 
   return (
     <ProjectsLayout
-      search={
-        <Field
-          label='Search projects'
-          hideLabel
-          type='search'
-          placeholder='Search by project, client or owner'
-          value={q}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      }
+      search={<SearchField value={q} onChange={(event) => setQuery(event.target.value)} />}
     >
       <Stats>
         <Stat title='Active' value={summary.active} />
         <Stat title='On track' value={summary.onTrack} />
-        <Stat title='Needs attention' value={summary.needsAttention} />
+        <Stat title='Behind' value={summary.behind} />
       </Stats>
       <Card
         title='All projects'
-        description={`${visible.length} of ${projects.length}`}
+        description={projects.length > 0 ? `${visible.length} of ${projects.length}` : undefined}
         state={listState(projects.length, visible.length, q, () => setQuery(''))}
       >
         <ProjectList projects={visible} />
       </Card>
     </ProjectsLayout>
+  )
+}
+
+function SearchField(props: Omit<FieldProps, 'label' | 'hideLabel' | 'type' | 'placeholder'>) {
+  return (
+    <Field
+      {...props}
+      label='Search projects'
+      hideLabel
+      type='search'
+      placeholder='Search by project, client or owner'
+    />
   )
 }
 
@@ -92,15 +95,11 @@ function listState(
 
 function ProjectsPending() {
   return (
-    <ProjectsLayout
-      search={
-        <Field label='Search projects' hideLabel type='search' placeholder='Search' disabled />
-      }
-    >
+    <ProjectsLayout search={<SearchField disabled />}>
       <Stats>
         <Card title='Active' state={{ kind: 'loading', lines: 1 }} />
         <Card title='On track' state={{ kind: 'loading', lines: 1 }} />
-        <Card title='Needs attention' state={{ kind: 'loading', lines: 1 }} />
+        <Card title='Behind' state={{ kind: 'loading', lines: 1 }} />
       </Stats>
       <Card title='All projects' state={{ kind: 'loading', lines: 5 }} />
     </ProjectsLayout>
@@ -151,42 +150,44 @@ function ProjectsLayout({ search, children }: ProjectsLayoutProps) {
 }
 
 function Stats({ children }: { children: ReactNode }) {
-  return <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>{children}</div>
+  return <div className='grid grid-cols-3 gap-3 sm:gap-4'>{children}</div>
 }
 
 function Stat({ title, value }: { title: string; value: number }) {
   return (
     <Card title={title}>
-      <p className='text-3xl font-semibold tracking-tight text-fg tabular-nums'>{value}</p>
+      <p className='text-2xl font-semibold tracking-tight text-fg tabular-nums sm:text-3xl'>
+        {value}
+      </p>
     </Card>
   )
 }
 
 function ProjectList({ projects }: { projects: readonly Project[] }) {
   return (
-    <ul className='-mx-5 divide-y divide-border border-t border-border'>
+    <ul className='-mx-5 -mb-5 divide-y divide-border border-t border-border'>
       {projects.map((project) => (
         <li
           key={project.id}
-          className='flex flex-col gap-3 px-5 py-4 sm:grid sm:grid-cols-12 sm:items-center sm:gap-4'
+          className='flex flex-col gap-2.5 px-5 py-4 md:grid md:grid-cols-12 md:items-center md:gap-6'
         >
-          <div className='min-w-0 sm:col-span-5'>
-            <p className='truncate text-sm font-medium text-fg' title={project.name}>
-              {project.name}
-            </p>
+          <div className='min-w-0 md:col-span-6'>
+            <div className='flex min-w-0 items-center gap-2'>
+              <p className='truncate text-sm font-medium text-fg' title={project.name}>
+                {project.name}
+              </p>
+              <StatusBadge status={project.status} />
+            </div>
             <p className='truncate text-sm text-fg-muted'>
               {project.client} · {project.owner}
             </p>
           </div>
-          <div className='sm:col-span-3'>
+          <div className='md:col-span-3'>
             <Progress value={project.progress} />
           </div>
-          <p className='text-sm text-fg-muted tabular-nums sm:col-span-2'>
+          <p className='text-sm whitespace-nowrap text-fg-muted tabular-nums md:col-span-3 md:text-right'>
             Due {formatDueDate(project.dueDate)}
           </p>
-          <div className='sm:col-span-2 sm:justify-self-end'>
-            <StatusBadge status={project.status} />
-          </div>
         </li>
       ))}
     </ul>
@@ -212,7 +213,7 @@ function StatusBadge({ status }: { status: Project['status'] }) {
   return (
     <span
       className={cx(
-        'inline-flex rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+        'inline-flex shrink-0 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap',
         tone
       )}
     >

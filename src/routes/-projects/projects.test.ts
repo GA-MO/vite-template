@@ -96,14 +96,14 @@ describe('filterProjects', () => {
 })
 
 describe('summarizeProjects', () => {
-  it('counts active, on track and needs attention', () => {
+  it('counts active, on track and behind', () => {
     const statuses = ['on_track', 'on_track', 'at_risk', 'blocked', 'done'] as const
     const projects = statuses.map((status, index) => ({ ...valid, id: String(index), status }))
-    expect(summarizeProjects(projects)).toEqual({ active: 4, onTrack: 2, needsAttention: 2 })
+    expect(summarizeProjects(projects)).toEqual({ active: 4, onTrack: 2, behind: 2 })
   })
 
   it('returns zeros for no projects', () => {
-    expect(summarizeProjects([])).toEqual({ active: 0, onTrack: 0, needsAttention: 0 })
+    expect(summarizeProjects([])).toEqual({ active: 0, onTrack: 0, behind: 0 })
   })
 })
 
