@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod/mini'
 import { RequestError } from './fetchJson'
 
 export const previewStateSchema = z.enum(['loading', 'empty', 'error'])

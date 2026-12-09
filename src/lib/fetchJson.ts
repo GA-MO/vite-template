@@ -1,4 +1,4 @@
-import type { z } from 'zod'
+import * as z from 'zod/mini'
 
 export type RequestFailure =
   { kind: 'network' } | { kind: 'http'; status: number } | { kind: 'invalid-response' }
@@ -13,7 +13,7 @@ export class RequestError extends Error {
   }
 }
 
-export async function fetchJson<Schema extends z.ZodType>(
+export async function fetchJson<Schema extends z.core.$ZodType>(
   url: string,
   schema: Schema,
   init?: RequestInit
@@ -26,7 +26,7 @@ export async function fetchJson<Schema extends z.ZodType>(
   const body: unknown = await response.json().catch((cause: unknown) => {
     throw failUnlessAborted(cause, init, { kind: 'invalid-response' })
   })
-  const parsed = schema.safeParse(body)
+  const parsed = z.safeParse(schema, body)
   if (!parsed.success) throw new RequestError({ kind: 'invalid-response' }, { cause: parsed.error })
   return parsed.data
 }

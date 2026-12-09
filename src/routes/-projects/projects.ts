@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod/mini'
 import { fetchJson } from '../../lib/fetchJson'
 import { previewStateSchema, simulatePreview, type PreviewState } from '../../lib/preview'
 
@@ -11,33 +11,35 @@ export const PROJECT_STATUS = {
 
 const projectStatusSchema = z.enum(['on_track', 'at_risk', 'blocked', 'done'])
 
+const requiredText = z.string().check(z.trim(), z.minLength(1))
+
 const projectSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().trim().min(1),
-  client: z.string().trim().min(1),
-  owner: z.string().trim().min(1),
+  id: requiredText,
+  name: requiredText,
+  client: requiredText,
+  owner: requiredText,
   status: projectStatusSchema,
-  progress: z.number().min(0).max(100),
+  progress: z.number().check(z.gte(0), z.lte(100)),
   dueDate: z.iso.date()
 })
 
 export const projectsResponseSchema = z.object({
-  projects: z
-    .array(projectSchema)
-    .refine((projects) => new Set(projects.map((project) => project.id)).size === projects.length, {
-      message: 'Project ids must be unique'
-    })
+  projects: z.array(projectSchema).check(
+    z.refine(
+      (projects) => new Set(projects.map((project) => project.id)).size === projects.length,
+      {
+        message: 'Project ids must be unique'
+      }
+    )
+  )
 })
 
 export type Project = z.infer<typeof projectSchema>
 export type ProjectStatus = z.infer<typeof projectStatusSchema>
 
 export const projectsSearchSchema = z.object({
-  q: z
-    .union([z.string(), z.number().transform(String)])
-    .optional()
-    .catch(undefined),
-  state: previewStateSchema.optional().catch(undefined)
+  q: z.catch(z.optional(z.union([z.string(), z.pipe(z.number(), z.transform(String))])), undefined),
+  state: z.catch(z.optional(previewStateSchema), undefined)
 })
 
 export const PROJECTS_URL = '/api/projects.json'
