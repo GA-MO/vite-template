@@ -1,10 +1,10 @@
 # 001. Lint with oxlint, format with Prettier
 
-Date: 2026-12-09. Status: accepted.
+Date: 2026-12-09, re-measured on this repository 2026-12-10. Status: accepted.
 
 ## Decision
 
-- Lint with **oxlint 1.97** and type-aware rules through **oxlint-tsgolint 7** (`oxlint --type-aware`).
+- Lint with **oxlint 1.96** (the newest release past the 7-day cooldown, see ADR 010) and type-aware rules through **oxlint-tsgolint 7** (`oxlint --type-aware`).
 - Format with **Prettier 3.10** and `prettier-plugin-tailwindcss` for class order.
 - No ESLint and no Biome.
 
@@ -73,30 +73,34 @@ oxlint with full type information is 11 times faster than ESLint on the same rul
 measurement: every tool reported findings on the corpus (the copied routes resolve to `any`), so
 each run did full work, but the copies are repetitive and a real codebase may differ.
 
+### On this repository
+
+Re-run on 2026-12-10 against the template itself (`src`, `.storybook`, `scripts` and the root
+configs, 3,471 lines), five runs each, ESLint 10.16.0 with the same rule set as above:
+
+| Command               | Runs (s)                     | Median |
+| --------------------- | ---------------------------- | ------ |
+| `eslint` (type-aware) | 3.41, 3.42, 3.43, 3.43, 3.51 | 3.43 s |
+| `oxlint --type-aware` | 0.28, 0.28, 0.28, 0.28, 0.29 | 0.28 s |
+
+ESLint reported one rule oxlint had not been told to run, `prefer-promise-reject-errors` (two
+hits in `src/shared/lib/preview.ts`). oxlint has the rule, so it is now on in `.oxlintrc.json`
+and the code is fixed. The other ESLint reports were `react-refresh` on route files, which
+`.oxlintrc.json` turns off on purpose because a route file exports `Route`. With that, every rule
+the template needs, the React Compiler and `react-hooks` rules included, runs in oxlint alone.
+
 ## Why Prettier and not a faster formatter
 
 Prettier costs 2.5 s on 47k lines and well under a second on the template. It is the only option
 that sorts Tailwind classes against our own `@theme` (`tailwindStylesheet`). Biome's
-`useSortedClasses` is a nursery lint with an unsafe fix, and oxfmt is still 0.x. Revisit when
-oxfmt reaches 1.0 with Tailwind sorting.
+`useSortedClasses` is a nursery lint with an unsafe fix. oxfmt sorts Tailwind classes now, but it
+is still 0.x (0.82.0 on 2026-12-10). Revisit when oxfmt reaches 1.0.
 
 ## What we give up
 
 - ESLint plugins with no oxlint port, such as `eslint-plugin-storybook`. oxlint can load ESLint
   plugins through `jsPlugins`, but that is alpha. Not needed today.
-- House rules that no linter has (no comments, no arbitrary Tailwind values) live in
-  `scripts/conventions.test.ts` instead, so they run with `bun run test` whatever the linter.
+- House rules that no linter has (no comments, theme classes only, import boundaries, banned
+  packages) live in `scripts/conventions.test.ts` instead. See ADR 013.
 
-## TypeScript 7 and 6 side by side
-
-TypeScript 7 (the native compiler) has no JavaScript compiler API. Storybook's prop table needs
-that API, so `package.json` installs both, as Storybook's own TypeScript 7 guide prescribes:
-
-```json
-"@typescript/native": "npm:typescript@7.0.2",
-"typescript": "npm:@typescript/typescript6@6.0.2"
-```
-
-`tsc` runs TypeScript 7. The `typescript` package, which Storybook's docgen and
-`scripts/conventions.ts` import, is TypeScript 6. oxlint's type-aware rules run on tsgolint, which
-is built on TypeScript 7.
+TypeScript 7 and 6 side by side: see ADR 005.
