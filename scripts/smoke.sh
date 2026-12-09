@@ -24,7 +24,7 @@ cd "$SANDBOX"
 step "bun install --frozen-lockfile"
 bun install --frozen-lockfile
 
-for script in typecheck lint test build build-storybook; do
+for script in check:latest audit typecheck lint test build build-storybook; do
   step "bun run $script"
   bun run "$script"
 done
@@ -54,8 +54,16 @@ SCRIPT_PATH="$(grep -o '/assets/index-[^"]*\.js' dist/index.html | head -n 1)"
 test -n "$SCRIPT_PATH"
 curl -fs "$BASE_URL$SCRIPT_PATH" -o served-bundle.js
 test -s served-bundle.js
-grep -l 'react.memo_cache_sentinel' dist/assets/routes-*.js >/dev/null ||
-  { echo '✗ route chunks have no React Compiler output' >&2; exit 1; }
+SPLIT_CHUNKS=()
+for chunk in dist/assets/*.js; do
+  if [[ "$chunk" != "dist$SCRIPT_PATH" ]]; then SPLIT_CHUNKS+=("$chunk"); fi
+done
+if (( ${#SPLIT_CHUNKS[@]} == 0 )); then
+  echo '✗ the build has no split chunks. Is autoCodeSplitting on?' >&2
+  exit 1
+fi
+grep -l 'react.memo_cache_sentinel' "${SPLIT_CHUNKS[@]}" >/dev/null ||
+  { echo '✗ no split chunk has React Compiler output' >&2; exit 1; }
 curl -fs "$BASE_URL/api/projects.json" -o served-projects.json
 grep -q '"projects"' served-projects.json
 
