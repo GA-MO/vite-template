@@ -9,7 +9,7 @@ import {
   type Project
 } from './projects'
 
-const valid = {
+const validInput = {
   id: 'prj_1',
   name: 'Atlas',
   client: 'Northwind',
@@ -17,10 +17,12 @@ const valid = {
   status: 'on_track',
   progress: 40,
   dueDate: '2027-01-15'
-} satisfies Project
+}
+
+const valid: Project = { ...validInput, status: 'on_track', dueDate: new Date(2027, 0, 15) }
 
 function parseOne(overrides: Record<string, unknown>) {
-  return projectsResponseSchema.safeParse({ projects: [{ ...valid, ...overrides }] })
+  return projectsResponseSchema.safeParse({ projects: [{ ...validInput, ...overrides }] })
 }
 
 describe('projectsResponseSchema', () => {
@@ -50,7 +52,9 @@ describe('projectsResponseSchema', () => {
   })
 
   it('rejects duplicate ids', () => {
-    expect(projectsResponseSchema.safeParse({ projects: [valid, valid] }).success).toBe(false)
+    expect(projectsResponseSchema.safeParse({ projects: [validInput, validInput] }).success).toBe(
+      false
+    )
   })
 
   it.each([null, [], 'projects', { projects: null }])('rejects a body of %o', (body) => {
@@ -107,8 +111,11 @@ describe('summarizeProjects', () => {
   })
 })
 
-describe('formatDueDate', () => {
-  it('formats in local time without shifting the day', () => {
-    expect(formatDueDate('2027-01-01')).toBe('Jan 1, 2027')
+describe('dueDate', () => {
+  it('parses to local midnight so the day never shifts across time zones', () => {
+    const { projects } = projectsResponseSchema.parse({
+      projects: [{ ...validInput, dueDate: '2027-01-01' }]
+    })
+    expect(projects.map((project) => formatDueDate(project.dueDate))).toEqual(['Jan 1, 2027'])
   })
 })

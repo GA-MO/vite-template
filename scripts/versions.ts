@@ -26,7 +26,7 @@ export function readPins(manifest: unknown): Pin[] {
   const { dependencies, devDependencies } = parsed.data
   return Object.entries({ ...dependencies, ...devDependencies })
     .map(([name, spec]) => toPin(name, spec))
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .toSorted((a, b) => a.name.localeCompare(b.name))
 }
 
 function toPin(name: string, spec: string): Pin {

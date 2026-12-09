@@ -15,6 +15,8 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+const onRetry = fn()
+
 export const Default: Story = {}
 
 export const WithActionsAndFooter: Story = {
@@ -56,13 +58,14 @@ export const Failed: Story = {
       kind: 'error',
       title: 'Could not load tasks',
       description: 'Check your connection and try again.',
-      onRetry: fn()
+      onRetry
     }
   },
-  play: async ({ args, canvas, userEvent }) => {
+  play: async ({ canvas, userEvent }) => {
+    onRetry.mockClear()
     await expect(canvas.getByRole('alert')).toHaveTextContent('Could not load tasks')
     await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
-    if (args.state?.kind === 'error') await expect(args.state.onRetry).toHaveBeenCalledOnce()
+    await expect(onRetry).toHaveBeenCalledOnce()
   }
 }
 

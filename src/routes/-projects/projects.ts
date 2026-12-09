@@ -20,7 +20,10 @@ const projectSchema = z.object({
   owner: requiredText,
   status: projectStatusSchema,
   progress: z.number().check(z.gte(0), z.lte(100)),
-  dueDate: z.iso.date()
+  dueDate: z.pipe(
+    z.iso.date(),
+    z.transform((isoDate) => new Date(`${isoDate}T00:00:00`))
+  )
 })
 
 export const projectsResponseSchema = z.object({
@@ -34,7 +37,7 @@ export const projectsResponseSchema = z.object({
   )
 })
 
-export type Project = z.infer<typeof projectSchema>
+export type Project = z.output<typeof projectSchema>
 export type ProjectStatus = z.infer<typeof projectStatusSchema>
 
 export const projectsSearchSchema = z.object({
@@ -79,7 +82,6 @@ const DUE_DATE_FORMAT = new Intl.DateTimeFormat('en', {
   year: 'numeric'
 })
 
-export function formatDueDate(isoDate: string): string {
-  const [year = 0, month = 1, day = 1] = isoDate.split('-').map(Number)
-  return DUE_DATE_FORMAT.format(new Date(year, month - 1, day))
+export function formatDueDate(dueDate: Date): string {
+  return DUE_DATE_FORMAT.format(dueDate)
 }

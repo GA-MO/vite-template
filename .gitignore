@@ -6,6 +6,5 @@ coverage
 *.log
 .DS_Store
 .env*.local
-.twin-scratch
 .vitest-attachments
 __screenshots__

@@ -15,8 +15,8 @@ trap cleanup EXIT
 step() { printf '\n→ %s\n' "$1"; }
 
 step "copy the template into $SANDBOX"
-rsync -a --exclude .git --exclude node_modules --exclude dist --exclude storybook-static \
-  --exclude .twin-scratch --exclude .claude "$REPO_ROOT/" "$SANDBOX/"
+cd "$REPO_ROOT"
+git ls-files -z --cached --others --exclude-standard | rsync -a --from0 --files-from=- ./ "$SANDBOX/"
 cd "$SANDBOX"
 
 step "bun install --frozen-lockfile"
