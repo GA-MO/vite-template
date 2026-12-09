@@ -8,7 +8,7 @@ const preview: Preview = {
   },
   decorators: [
     (Story) => (
-      <div className='w-full max-w-md p-6'>
+      <div className='w-md max-w-full p-6'>
         <Story />
       </div>
     )

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SANDBOX="$(mktemp -d -t vite-template-smoke-XXXX)"
+SANDBOX="$(mktemp -d "${TMPDIR:-/tmp}/vite-template-smoke.XXXXXX")"
 PORT="${SMOKE_PORT:-4317}"
 BASE_URL="http://localhost:$PORT"
 

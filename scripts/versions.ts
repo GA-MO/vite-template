@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import * as z from 'zod/mini'
@@ -74,6 +75,7 @@ async function main() {
   const table = renderTable(rows, new Date().toISOString().slice(0, 10))
   if (process.argv.includes('--write')) {
     writeFileSync(README, replaceSection(readFileSync(README, 'utf8'), table))
+    spawnSync('bunx', ['prettier', '--write', README], { cwd: ROOT, stdio: 'inherit' })
     console.log('Updated the version table in README.md')
   } else {
     console.log(table)
