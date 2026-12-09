@@ -112,7 +112,7 @@ describe('summarizeProjects', () => {
 })
 
 describe('dueDate', () => {
-  it('parses to local midnight so the day never shifts across time zones', () => {
+  it('parses to local midnight so the calendar day is kept', () => {
     const { projects } = projectsResponseSchema.parse({
       projects: [{ ...validInput, dueDate: '2027-01-01' }]
     })

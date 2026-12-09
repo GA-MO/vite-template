@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { describeRequestError, fetchJson, RequestError, type RequestFailure } from './fetchJson'
+import {
+  describeRequestError,
+  fetchJson,
+  isAccessDenied,
+  RequestError,
+  type RequestFailure
+} from './fetchJson'
 
 const schema = z.object({ name: z.string() })
 
@@ -65,6 +71,22 @@ describe('fetchJson', () => {
       vi.fn(() => Promise.reject(abortError))
     )
     await expect(fetchJson('/x', schema, { signal: controller.signal })).rejects.toBe(abortError)
+  })
+})
+
+describe('isAccessDenied', () => {
+  it.each([401, 403])('is true for HTTP %i', (status) => {
+    expect(isAccessDenied(new RequestError({ kind: 'http', status }))).toBe(true)
+  })
+
+  it.each<unknown>([
+    new RequestError({ kind: 'http', status: 404 }),
+    new RequestError({ kind: 'network' }),
+    new Error('403'),
+    { failure: { kind: 'http', status: 403 } },
+    undefined
+  ])('is false for %o', (error) => {
+    expect(isAccessDenied(error)).toBe(false)
   })
 })
 

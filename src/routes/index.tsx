@@ -1,10 +1,10 @@
 import { createFileRoute, useRouter, type ErrorComponentProps } from '@tanstack/react-router'
-import { useTransition, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Button } from '../components/Button/Button'
 import { Card, type CardState } from '../components/Card/Card'
 import { Field, type FieldProps } from '../components/Field/Field'
 import { cx } from '../lib/cx'
-import { describeRequestError } from '../lib/fetchJson'
+import { describeRequestError, isAccessDenied } from '../lib/fetchJson'
 import {
   filterProjects,
   formatDueDate,
@@ -40,9 +40,9 @@ function ProjectsPage() {
       search={<SearchField value={q} onChange={(event) => setQuery(event.target.value)} />}
     >
       <Stats>
-        <Stat title='Active' value={summary.active} />
-        <Stat title='On track' value={summary.onTrack} />
-        <Stat title='Behind' value={summary.behind} />
+        <Stat title='Active' value={summary.active} hint={`${projects.length} in total`} />
+        <Stat title='On track' value={summary.onTrack} hint={onTrackHint(summary)} />
+        <Stat title='Behind' value={summary.behind} hint='At risk or blocked' />
       </Stats>
       <Card
         title='All projects'
@@ -55,6 +55,20 @@ function ProjectsPage() {
   )
 }
 
+function SearchIcon() {
+  return (
+    <svg aria-hidden viewBox='0 0 16 16' className='size-4' fill='none' stroke='currentColor'>
+      <circle cx='7' cy='7' r='4.5' strokeWidth='1.5' />
+      <path d='m10.5 10.5 3 3' strokeWidth='1.5' strokeLinecap='round' />
+    </svg>
+  )
+}
+
+function onTrackHint({ active, onTrack }: { active: number; onTrack: number }): string {
+  if (active === 0) return 'Nothing active'
+  return `${Math.round((onTrack / active) * 100)}% of active`
+}
+
 function SearchField(props: Omit<FieldProps, 'label' | 'hideLabel' | 'type' | 'placeholder'>) {
   return (
     <Field
@@ -63,6 +77,7 @@ function SearchField(props: Omit<FieldProps, 'label' | 'hideLabel' | 'type' | 'p
       hideLabel
       type='search'
       placeholder='Search by project, client or owner'
+      icon={<SearchIcon />}
     />
   )
 }
@@ -93,38 +108,46 @@ function listState(
   return undefined
 }
 
+const STAT_TITLES = ['Active', 'On track', 'Behind'] as const
+const SKELETON_ROWS = 6
+
 function ProjectsPending() {
   return (
     <ProjectsLayout search={<SearchField disabled />}>
       <Stats>
-        <Card title='Active' state={{ kind: 'loading', lines: 1 }} />
-        <Card title='On track' state={{ kind: 'loading', lines: 1 }} />
-        <Card title='Behind' state={{ kind: 'loading', lines: 1 }} />
+        {STAT_TITLES.map((title) => (
+          <Card key={title} title={title} state={{ kind: 'loading', skeleton: <StatSkeleton /> }} />
+        ))}
       </Stats>
-      <Card title='All projects' state={{ kind: 'loading', lines: 5 }} />
+      <Card
+        title='All projects'
+        description='Loading projects'
+        state={{ kind: 'loading', skeleton: <ProjectListSkeleton /> }}
+      />
     </ProjectsLayout>
   )
 }
 
 function ProjectsError({ error }: ErrorComponentProps) {
   const router = useRouter()
-  const [retrying, startRetry] = useTransition()
+  const state: CardState = isAccessDenied(error)
+    ? {
+        kind: 'empty',
+        title: 'You do not have access to projects',
+        description: 'Ask a workspace admin to add you to the projects team.'
+      }
+    : {
+        kind: 'error',
+        title: 'Could not load projects',
+        description: describeRequestError(error),
+        onRetry: () => {
+          void router.invalidate()
+        }
+      }
 
   return (
-    <ProjectsLayout>
-      <Card
-        title='All projects'
-        state={{
-          kind: 'error',
-          title: 'Could not load projects',
-          description: describeRequestError(error),
-          retrying,
-          onRetry: () =>
-            startRetry(async () => {
-              await router.invalidate()
-            })
-        }}
-      />
+    <ProjectsLayout search={<SearchField disabled />}>
+      <Card title='All projects' state={state} />
     </ProjectsLayout>
   )
 }
@@ -153,24 +176,69 @@ function Stats({ children }: { children: ReactNode }) {
   return <div className='grid grid-cols-3 gap-3 sm:gap-4'>{children}</div>
 }
 
-function Stat({ title, value }: { title: string; value: number }) {
+interface StatProps {
+  title: string
+  value: number
+  hint: string
+}
+
+function Stat({ title, value, hint }: StatProps) {
   return (
     <Card title={title}>
       <p className='text-2xl font-semibold tracking-tight text-fg tabular-nums sm:text-3xl'>
         {value}
       </p>
+      <p className='mt-1 truncate text-sm text-fg-muted max-sm:hidden'>{hint}</p>
     </Card>
   )
 }
+
+function StatSkeleton() {
+  return (
+    <div>
+      <BoneLine height='h-8 sm:h-9' bone='h-6 w-10 sm:h-7' />
+      <BoneLine height='mt-1 h-5 max-sm:hidden' bone='h-3 w-3/4' />
+    </div>
+  )
+}
+
+function ProjectListSkeleton() {
+  return (
+    <ul className='-mx-5 -mb-5 divide-y divide-border border-t border-border'>
+      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+        <li key={index} className={cx(ROW_CLASS, 'py-4')}>
+          <div className='md:col-span-6'>
+            <BoneLine height='h-5' bone='h-3 w-1/2' />
+            <BoneLine height='h-5' bone='h-3 w-2/3' />
+          </div>
+          <BoneLine height='h-5 md:col-span-3' bone='h-1.5 w-full' />
+          <BoneLine height='h-5 md:col-span-3 md:justify-end' bone='h-3 w-28' />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+interface BoneLineProps {
+  height: string
+  bone: string
+}
+
+function BoneLine({ height, bone }: BoneLineProps) {
+  return (
+    <div className={cx('flex items-center', height)}>
+      <div className={cx('rounded-full bg-surface-muted motion-safe:animate-pulse', bone)} />
+    </div>
+  )
+}
+
+const ROW_CLASS = 'flex flex-col gap-2.5 px-5 md:grid md:grid-cols-12 md:items-center md:gap-6'
 
 function ProjectList({ projects }: { projects: readonly Project[] }) {
   return (
     <ul className='-mx-5 -mb-5 divide-y divide-border border-t border-border'>
       {projects.map((project) => (
-        <li
-          key={project.id}
-          className='flex flex-col gap-2.5 px-5 py-4 md:grid md:grid-cols-12 md:items-center md:gap-6'
-        >
+        <li key={project.id} className={cx(ROW_CLASS, 'py-4')}>
           <div className='min-w-0 md:col-span-6'>
             <div className='flex min-w-0 items-center gap-2'>
               <p className='truncate text-sm font-medium text-fg' title={project.name}>

@@ -33,7 +33,7 @@ export const WithActionsAndFooter: Story = {
 export const Loading: Story = {
   args: { state: { kind: 'loading' } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('region', { name: 'Atlas migration' })).toHaveAttribute(
+    await expect(canvas.getByRole('article', { name: 'Atlas migration' })).toHaveAttribute(
       'aria-busy',
       'true'
     )

@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { findArbitraryValues, findComments, listSourceFiles, readSource } from './conventions'
 
 const ROOT = path.join(import.meta.dirname, '..')
-const files = listSourceFiles(ROOT, ['src', '.storybook', 'scripts'])
+const files = [
+  ...listSourceFiles(ROOT, ['src', '.storybook', 'scripts']),
+  'vite.config.ts',
+  'vitest.config.ts'
+]
 const uiFiles = listSourceFiles(ROOT, ['src', '.storybook'])
 
 describe('findComments', () => {
@@ -11,7 +15,9 @@ describe('findComments', () => {
     ['a line comment', 'const a = 1 // why'],
     ['a block comment', '/* explain */\nconst a = 1'],
     ['a JSX comment', 'const a = <div>{/* note */}</div>'],
-    ['a JSDoc block', '/** Adds numbers */\nexport function add() {}']
+    ['a JSDoc block', '/** Adds numbers */\nexport function add() {}'],
+    ['a ts-ignore', '// @ts-ignore\nconst a: string = 1'],
+    ['an eslint directive', '// eslint-disable-next-line\nconst a = 1']
   ])('flags %s', (_, source) => {
     expect(findComments('sample.tsx', source)).toHaveLength(1)
   })
@@ -20,7 +26,9 @@ describe('findComments', () => {
     ['a URL in a string', "const url = 'https://example.com/a'"],
     ['a ts-expect-error directive', '// @ts-expect-error testing a bad call\nconst a = 1'],
     ['an oxlint directive', '// oxlint-disable-next-line no-console\nconsole.log(1)'],
-    ['a regular expression', 'const pattern = /\\/\\*/']
+    ['a prettier directive', '// prettier-ignore\nconst a = 1'],
+    ['a regular expression', 'const pattern = /\\/\\*/'],
+    ['slashes in JSX text', 'const a = <p>// not a comment</p>']
   ])('allows %s', (_, source) => {
     expect(findComments('sample.tsx', source)).toEqual([])
   })
@@ -40,12 +48,31 @@ describe('findArbitraryValues', () => {
     'p-(--my-gap)',
     '[mask-type:luminance]',
     '-mt-[3px]',
-    '!text-[13px]'
+    '!text-[13px]',
+    'text-[13px]!',
+    'bg-[#ff0000]/50',
+    'max-[600px]:flex',
+    'bg-accent/[0.35]',
+    'text-sm/[17px]',
+    'p-(length:--x)',
+    'p-(--gap,4px)',
+    'w-[calc(100%-theme(spacing[2]))]',
+    'data-[state=open]:block',
+    'hover:[mask-type:luminance]'
   ])('flags %s', (className) => {
     expect(findArbitraryValues('a.tsx', `const c = 'flex ${className}'`)).toHaveLength(1)
   })
 
-  it.each(['w-full', 'grid-cols-12', 'scale-98', 'w-11/12', 'hidden'])('allows %s', (className) => {
+  it.each([
+    'w-full',
+    'grid-cols-12',
+    'scale-98',
+    'w-11/12',
+    'hidden',
+    'bg-accent/50',
+    'Press',
+    '[Enter]'
+  ])('allows %s', (className) => {
     expect(findArbitraryValues('a.tsx', `const c = 'flex ${className}'`)).toEqual([])
   })
 

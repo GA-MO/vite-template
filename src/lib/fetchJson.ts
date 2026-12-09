@@ -40,6 +40,14 @@ function failUnlessAborted(
   return new RequestError(failure, { cause })
 }
 
+export function isAccessDenied(error: unknown): boolean {
+  return (
+    error instanceof RequestError &&
+    error.failure.kind === 'http' &&
+    (error.failure.status === 401 || error.failure.status === 403)
+  )
+}
+
 export function describeRequestError(error: unknown): string {
   if (!(error instanceof RequestError)) return 'Something went wrong on this page. Try again.'
   const { failure } = error

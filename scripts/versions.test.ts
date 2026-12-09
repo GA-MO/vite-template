@@ -14,7 +14,7 @@ describe('readPins', () => {
     ])
   })
 
-  it.each(['^19.3.1', '~1.0.0', 'latest', '*', 'workspace:*', ''])(
+  it.each(['^19.3.1', '~1.0.0', 'latest', '*', 'workspace:*', '', 'npm:typescript@^7.0.2'])(
     'rejects the range %o',
     (spec) => {
       expect(() => readPins({ dependencies: { react: spec }, devDependencies: {} })).toThrow(

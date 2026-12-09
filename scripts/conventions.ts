@@ -2,10 +2,12 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'
 
-const TOOL_DIRECTIVE =
-  /^\/[/*]\s*(@ts-expect-error|@ts-ignore|eslint-disable|oxlint-disable|prettier-ignore|\/\s*<reference)/
-const ARBITRARY_VALUE =
-  /(?:^|\s)!?(?:[\w-]+:)*-?(?:[a-z][\w-]*-)?(?:\[[^\s\]]+\]|\(--[\w-]+\))(?=\s|$)/
+const TOOL_DIRECTIVE = /^\/[/*]\s*(@ts-expect-error|oxlint-disable|prettier-ignore|\/\s*<reference)/
+const ARBITRARY_VALUE = [/[\w-][[(]/, /\/[[(]/, /(?:^|:)!?\[[\w-]+:[^\]]+\]/]
+
+function isArbitraryClass(token: string): boolean {
+  return ARBITRARY_VALUE.some((pattern) => pattern.test(token))
+}
 
 export interface Violation {
   line: number
@@ -15,24 +17,28 @@ export interface Violation {
 export function findComments(fileName: string, source: string): Violation[] {
   if (fileName.endsWith('.css')) return findCssComments(source)
   const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true)
-  const seen = new Set<number>()
-  const violations: Violation[] = []
-  const collect = (ranges: readonly ts.CommentRange[] | undefined) => {
-    for (const range of ranges ?? []) {
-      if (seen.has(range.pos)) continue
-      seen.add(range.pos)
-      const text = source.slice(range.pos, range.end)
-      if (TOOL_DIRECTIVE.test(text)) continue
-      violations.push({ line: file.getLineAndCharacterOfPosition(range.pos).line + 1, text })
-    }
-  }
+  const ranges = new Map<number, ts.CommentRange>()
+  const jsxText: ts.Node[] = []
   const visit = (node: ts.Node) => {
-    collect(ts.getLeadingCommentRanges(source, node.getFullStart()))
-    collect(ts.getTrailingCommentRanges(source, node.getEnd()))
+    if (ts.isJsxText(node)) jsxText.push(node)
+    for (const range of [
+      ...(ts.getLeadingCommentRanges(source, node.getFullStart()) ?? []),
+      ...(ts.getTrailingCommentRanges(source, node.getEnd()) ?? [])
+    ])
+      ranges.set(range.pos, range)
     for (const child of node.getChildren(file)) visit(child)
   }
   visit(file)
-  return violations
+  const insideJsxText = (pos: number) =>
+    jsxText.some((node) => pos >= node.getFullStart() && pos < node.getEnd())
+  return [...ranges.values()]
+    .filter((range) => !insideJsxText(range.pos))
+    .map((range) => ({
+      line: file.getLineAndCharacterOfPosition(range.pos).line + 1,
+      text: source.slice(range.pos, range.end)
+    }))
+    .filter((comment) => !TOOL_DIRECTIVE.test(comment.text))
+    .toSorted((a, b) => a.line - b.line)
 }
 
 function findCssComments(source: string): Violation[] {
@@ -47,7 +53,7 @@ export function findArbitraryValues(fileName: string, source: string): Violation
     ? cssApplyLines(source)
     : stringLiterals(fileName, source)
   return strings.flatMap(({ line, text }) =>
-    text.split(/\s+/).some((token) => ARBITRARY_VALUE.test(token)) ? [{ line, text }] : []
+    text.split(/\s+/).some(isArbitraryClass) ? [{ line, text }] : []
   )
 }
 

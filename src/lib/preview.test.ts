@@ -24,6 +24,15 @@ describe('simulatePreview', () => {
     await expect(settled).resolves.toBeInstanceOf(RequestError)
   })
 
+  it('rejects with HTTP 403 for the denied state', async () => {
+    const settled = simulatePreview('denied', [], new AbortController().signal).catch(
+      (error: unknown) => error
+    )
+    await vi.runAllTimersAsync()
+    const error = await settled
+    expect(error instanceof RequestError && error.failure).toEqual({ kind: 'http', status: 403 })
+  })
+
   it('stays pending for the loading state until aborted', async () => {
     const controller = new AbortController()
     const settled = simulatePreview('loading', [], controller.signal).catch(

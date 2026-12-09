@@ -3,7 +3,7 @@ import { cx } from '../../lib/cx'
 import { Button } from '../Button/Button'
 
 export type CardState =
-  | { kind: 'loading'; lines?: number }
+  | { kind: 'loading'; lines?: number; skeleton?: ReactNode }
   | { kind: 'empty'; title: string; description?: string | undefined; action?: ReactNode }
   | {
       kind: 'error'
@@ -27,7 +27,7 @@ const SKELETON_WIDTHS = ['w-full', 'w-11/12', 'w-4/5', 'w-2/3', 'w-3/4'] as cons
 export function Card({ title, description, actions, footer, state, children }: CardProps) {
   const titleId = useId()
   return (
-    <section
+    <article
       aria-labelledby={titleId}
       aria-busy={state?.kind === 'loading' || undefined}
       className='flex min-w-0 flex-col rounded-card bg-surface shadow-card ring-1 ring-border'
@@ -49,14 +49,19 @@ export function Card({ title, description, actions, footer, state, children }: C
           {footer}
         </footer>
       )}
-    </section>
+    </article>
   )
 }
 
 function CardStateBody({ state }: { state: CardState }) {
   switch (state.kind) {
     case 'loading':
-      return <CardSkeleton lines={state.lines ?? 3} />
+      return (
+        <>
+          <span className='sr-only'>Loading</span>
+          {state.skeleton ?? <CardSkeleton lines={state.lines ?? 3} />}
+        </>
+      )
     case 'empty':
       return (
         <CardMessage title={state.title} description={state.description} action={state.action} />
@@ -85,8 +90,7 @@ function CardStateBody({ state }: { state: CardState }) {
 
 function CardSkeleton({ lines }: { lines: number }) {
   return (
-    <div className='flex flex-col gap-3 py-1'>
-      <span className='sr-only'>Loading</span>
+    <div aria-hidden className='flex flex-col gap-3 py-1'>
       {Array.from({ length: lines }, (_, index) => (
         <div
           key={index}

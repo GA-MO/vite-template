@@ -54,6 +54,21 @@ export const Disabled: Story = {
   }
 }
 
+export const WithIcon: Story = {
+  args: {
+    label: 'Search projects',
+    hideLabel: true,
+    type: 'search',
+    placeholder: 'Search by project, client or owner',
+    icon: (
+      <svg aria-hidden viewBox='0 0 16 16' className='size-4' fill='none' stroke='currentColor'>
+        <circle cx='7' cy='7' r='4.5' strokeWidth='1.5' />
+        <path d='m10.5 10.5 3 3' strokeWidth='1.5' strokeLinecap='round' />
+      </svg>
+    )
+  }
+}
+
 export const HiddenLabel: Story = {
   args: { label: 'Search projects', hideLabel: true, type: 'search', placeholder: 'Search' }
 }

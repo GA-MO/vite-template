@@ -1,6 +1,6 @@
 # vite-template
 
-A React starter kept current by gamo. Copy it to start a new app with the latest stable stack and
+A React starter whose pinned versions are bumped every week. Copy it to start a new app with the latest stable stack and
 the house conventions already in place: React 19 with React Compiler, Vite 8, TypeScript 7 at its
 strictest, Tailwind CSS 4 tokens, TanStack Router, zod, Storybook 11 and Vitest 5.
 
@@ -47,7 +47,8 @@ Then make it yours:
 
 ## Preview page states
 
-Add `?state=loading`, `?state=empty` or `?state=error` to the example page URL in development.
+Add `?state=loading`, `?state=empty`, `?state=error` or `?state=denied` to the example page URL
+in development.
 The loader simulates that state, so designers can see all four states before an API exists. The
 switch is compiled out of production builds.
 

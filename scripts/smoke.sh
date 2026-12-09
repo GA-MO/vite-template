@@ -16,7 +16,9 @@ step() { printf '\n→ %s\n' "$1"; }
 
 step "copy the template into $SANDBOX"
 cd "$REPO_ROOT"
-git ls-files -z --cached --others --exclude-standard | rsync -a --from0 --files-from=- ./ "$SANDBOX/"
+git ls-files -z --cached --others --exclude-standard --deduplicate |
+  while IFS= read -r -d '' file; do if [[ -e "$file" ]]; then printf '%s\0' "$file"; fi; done |
+  rsync -a --from0 --files-from=- ./ "$SANDBOX/"
 cd "$SANDBOX"
 
 step "bun install --frozen-lockfile"
@@ -28,15 +30,31 @@ for script in typecheck lint test build build-storybook; do
 done
 
 step "serve the production build on $BASE_URL"
-bunx vite preview --port "$PORT" --strictPort >/dev/null 2>&1 &
+if curl -s "$BASE_URL" >/dev/null; then
+  echo "✗ something already answers on port $PORT. Stop it or set SMOKE_PORT." >&2
+  exit 1
+fi
+bunx vite preview --port "$PORT" --strictPort > preview.log 2>&1 &
 SERVER_PID=$!
 for _ in {1..30}; do
+  if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+    cat preview.log
+    echo "✗ vite preview exited. Is port $PORT free? Set SMOKE_PORT to use another." >&2
+    exit 1
+  fi
   if curl -fs "$BASE_URL" >/dev/null; then break; fi
   sleep 0.5
 done
+kill -0 "$SERVER_PID"
 
-step "check the page and the sample API"
-curl -fs "$BASE_URL/" | grep -q '<div id="root">'
-curl -fs "$BASE_URL/api/projects.json" | grep -q '"projects"'
+step "check the page, its script and the sample API"
+curl -fs "$BASE_URL/" -o served-index.html
+grep -q '<div id="root">' served-index.html
+SCRIPT_PATH="$(grep -o '/assets/index-[^"]*\.js' dist/index.html | head -n 1)"
+test -n "$SCRIPT_PATH"
+curl -fs "$BASE_URL$SCRIPT_PATH" -o served-bundle.js
+grep -q 'react.memo_cache_sentinel' served-bundle.js
+curl -fs "$BASE_URL/api/projects.json" -o served-projects.json
+grep -q '"projects"' served-projects.json
 
 printf '\n✓ template smoke test passed\n'

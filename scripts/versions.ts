@@ -31,10 +31,11 @@ export function readPins(manifest: unknown): Pin[] {
 
 function toPin(name: string, spec: string): Pin {
   const alias = /^npm:(@?[^@]+)@(.+)$/.exec(spec)
-  if (alias?.[1] && alias[2]) return { name, registryName: alias[1], pinned: alias[2] }
-  if (!/^\d+\.\d+\.\d+$/.test(spec))
+  const registryName = alias?.[1] ?? name
+  const pinned = alias?.[2] ?? spec
+  if (!/^\d+\.\d+\.\d+$/.test(pinned))
     throw new Error(`${name} must be pinned to an exact version, got "${spec}"`)
-  return { name, registryName: name, pinned: spec }
+  return { name, registryName, pinned }
 }
 
 async function latestVersion(registryName: string): Promise<string> {
