@@ -3,7 +3,7 @@ import { expect } from 'storybook/test'
 import { Button } from '../Button/Button'
 import { Card } from '../Card/Card'
 import { Field } from '../Field/Field'
-import { contrastRatio, MIN_TEXT_CONTRAST, type Rgb } from './contrast'
+import { lowContrastText } from './textContrast'
 
 const SURFACES = [
   { name: 'canvas', className: 'bg-canvas' },
@@ -117,40 +117,13 @@ function ThemeOverview() {
   )
 }
 
-function toRgb(color: string): Rgb {
-  const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
-  if (!context) throw new Error('Canvas 2D is unavailable')
-  context.fillStyle = color
-  context.fillRect(0, 0, 1, 1)
-  const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data
-  return [red, green, blue]
-}
-
-function backgroundOf(element: Element): string {
-  for (let node: Element | null = element; node; node = node.parentElement) {
-    const background = getComputedStyle(node).backgroundColor
-    if (background !== 'rgba(0, 0, 0, 0)' && background !== 'transparent') return background
-  }
-  return 'white'
-}
-
-function lowContrastText(root: HTMLElement): string[] {
-  return [...root.querySelectorAll('[data-contrast]')].flatMap((element) => {
-    const ratio = contrastRatio(
-      toRgb(getComputedStyle(element).color),
-      toRgb(backgroundOf(element))
-    )
-    return ratio < MIN_TEXT_CONTRAST ? [`${element.textContent} (${ratio.toFixed(2)})`] : []
-  })
-}
-
 const meta = preview.meta({
   title: 'Theme',
   component: ThemeOverview,
   parameters: { layout: 'fullscreen' },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll('[data-contrast]').length).toBeGreaterThan(20)
-    await expect(lowContrastText(canvasElement)).toEqual([])
+    await expect(lowContrastText(canvasElement.querySelectorAll('[data-contrast]'))).toEqual([])
   }
 })
 

@@ -28,7 +28,17 @@ export default definePreview({
   initialGlobals: { theme: 'default' },
   parameters: {
     layout: 'centered',
-    a11y: { test: 'error' }
+    a11y: {
+      test: 'error',
+      config: {
+        rules: [
+          {
+            id: 'aria-hidden-focus',
+            selector: '[aria-hidden="true"]:not([data-base-ui-focus-guard])'
+          }
+        ]
+      }
+    }
   },
   decorators: [
     (Story, { globals }) => (

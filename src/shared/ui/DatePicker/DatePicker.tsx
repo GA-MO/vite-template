@@ -26,7 +26,7 @@ const DAY_PICKER_CLASSES = {
   day_button: cx(
     'flex size-9 cursor-pointer items-center justify-center rounded-control transition duration-150 ease-out-quart hover:bg-surface-muted',
     'focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed',
-    'group-data-disabled:text-fg-subtle group-data-disabled:opacity-50 group-data-outside:text-fg-subtle group-data-today:font-semibold group-data-today:text-accent',
+    'group-data-disabled:text-fg-subtle group-data-disabled:opacity-50 group-data-outside:text-fg-subtle group-data-today:font-semibold group-data-today:group-not-data-selected:text-accent',
     'group-data-selected:bg-accent group-data-selected:text-accent-fg group-data-selected:hover:bg-accent-hover'
   ),
   hidden: 'invisible'
@@ -83,6 +83,7 @@ export function DatePicker({
           <Popover.Portal>
             <Popover.Positioner sideOffset={6} align='start' className='z-50'>
               <Popover.Popup
+                aria-labelledby={labelId}
                 className={cx(
                   'origin-popup rounded-card bg-surface p-3 shadow-popover ring-1 ring-border outline-none',
                   'transition duration-150 ease-out-quart data-ending-style:scale-98 data-ending-style:opacity-0 data-starting-style:scale-98 data-starting-style:opacity-0'

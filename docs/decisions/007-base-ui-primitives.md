@@ -40,3 +40,12 @@ Base UI has no date picker. The template's `DatePicker` puts **react-day-picker 
 React Aria's `DatePicker` with `BuddhistCalendar` is the fallback when a project needs typed date
 segments (keyboard entry of day, month, year) rather than a calendar popover. Add
 `react-aria-components` for that one component only, as AGENTS.md says.
+
+## Accessibility checks with open popups
+
+Base UI keeps focus inside an open popup with hidden focus guards: `<span aria-hidden="true"
+tabindex="0" data-base-ui-focus-guard>`. axe reports them under `aria-hidden-focus`, although they
+only move focus and are never announced. `.storybook/preview.tsx` narrows that one rule to skip
+elements with `data-base-ui-focus-guard`; every other `aria-hidden` element is still checked. A
+story that ends with a popup open (`DatePicker` `SelectedToday`) is what found the calendar popup
+had no accessible name, so leaving popups open in a story is useful, not something to avoid.

@@ -1,6 +1,7 @@
 import preview from '#storybook/preview'
-import { expect, fn, screen, waitFor } from 'storybook/test'
+import { expect, fn, screen, waitFor, within } from 'storybook/test'
 import { formatBuddhistDate } from '../../lib/buddhistDate'
+import { lowContrastText } from '../Theme/textContrast'
 import { DatePicker } from './DatePicker'
 
 const onValueChange = fn()
@@ -37,6 +38,16 @@ export const Selected = meta.story({
       formatBuddhistDate(DUE)
     )
     await expect(formatBuddhistDate(DUE)).toContain('2569')
+  }
+})
+
+export const SelectedToday = meta.story({
+  args: { value: new Date() },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /Due date/ }))
+    const grid = await screen.findByRole('grid')
+    const selectedDay = within(grid).getByRole('gridcell', { selected: true })
+    await expect(lowContrastText(selectedDay.querySelectorAll('button'))).toEqual([])
   }
 })
 
