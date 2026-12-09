@@ -63,7 +63,8 @@
         "allow": ["**/*.css"]
       }
     ],
-    "oxc/no-map-spread": "off"
+    "oxc/no-map-spread": "off",
+    "typescript/prefer-promise-reject-errors": "error"
   },
   "overrides": [
     {

@@ -39,13 +39,24 @@ describe('simulatePreview', () => {
       (error: unknown) => error
     )
     await vi.advanceTimersByTimeAsync(60_000)
-    controller.abort('left the page')
-    await expect(settled).resolves.toBe('left the page')
+    const reason = new DOMException('left the page', 'AbortError')
+    controller.abort(reason)
+    await expect(settled).resolves.toBe(reason)
   })
 
   it('rejects at once when the signal is already aborted', async () => {
     const controller = new AbortController()
+    controller.abort()
+    await expect(simulatePreview('empty', [], controller.signal)).rejects.toMatchObject({
+      name: 'AbortError'
+    })
+  })
+
+  it('turns a non-Error abort reason into an AbortError', async () => {
+    const controller = new AbortController()
     controller.abort('gone')
-    await expect(simulatePreview('empty', [], controller.signal)).rejects.toBe('gone')
+    await expect(simulatePreview('error', [], controller.signal)).rejects.toMatchObject({
+      name: 'AbortError'
+    })
   })
 })

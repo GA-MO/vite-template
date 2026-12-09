@@ -9,7 +9,7 @@ const SIMULATED_LATENCY_MS = 1200
 export function simulatePreview<T>(state: PreviewState, empty: T, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) {
-      reject(signal.reason)
+      reject(abortReason(signal))
       return
     }
     const settle = () => {
@@ -22,9 +22,16 @@ export function simulatePreview<T>(state: PreviewState, empty: T, signal: AbortS
       'abort',
       () => {
         clearTimeout(timer)
-        reject(signal.reason)
+        reject(abortReason(signal))
       },
       { once: true }
     )
   })
+}
+
+function abortReason(signal: AbortSignal): Error {
+  const reason: unknown = signal.reason
+  return reason instanceof Error
+    ? reason
+    : new DOMException('The request was aborted', 'AbortError')
 }
