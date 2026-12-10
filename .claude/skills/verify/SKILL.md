@@ -42,8 +42,9 @@ bun run verify start [--port N] [--api-url URL | --bun-backend DIR] [--storybook
 
 Ready means `/` returned the app's HTML (`/iframe.html` for Storybook), not only that a process
 started. When the server exits or is not ready in 60 s, `start` prints the end of its log, stops
-what it started and exits 1. Running `start` again on a port that is already up prints its URL and
-changes nothing.
+what it started and exits 1. Running `start` again with the same setup prints the running URL and
+changes nothing, also without `--port`. A different setup on a port that is up fails: `stop` it
+first.
 
 ## Doctor
 
@@ -64,7 +65,8 @@ bun run verify shot <path> [--wait TEXT] [--click NAME] [--fill LABEL=VALUE] ...
 
 - `<path>` starts with one slash: `/`, `/notes`, `/?q=atlas`, `/notes?state=empty`.
 - Steps run in the order given, at every width, in a fresh Chrome page:
-  - `--wait TEXT` waits up to 15 s until text containing TEXT is visible.
+  - `--wait TEXT` waits up to 15 s until text containing TEXT, in any case, is visible. Pick
+    text only the wanted state shows: `--wait "notes"` already matches the header link "Notes".
   - `--click NAME` clicks the button or link whose accessible name contains NAME.
   - `--fill LABEL=VALUE` types VALUE into the field labelled LABEL.
 - With no step it waits until the network is idle. Pass `--wait` with the text that proves the
@@ -104,7 +106,8 @@ bun run verify stop [--port N]
 
 Stops every run this checkout started (or only port N): the server, its child processes and a
 `--bun-backend` backend, then deletes `.verify/run/` files and the socket. It keeps
-`.verify/evidence/`. It prints a warning when the port still answers afterwards. Run it at the end
+`.verify/evidence/`. A `shot` replaces the earlier files of the same name, so evidence is always
+from the latest run. It prints a warning when the port still answers afterwards. Run it at the end
 of every session and after every failed attempt. Check nothing is left:
 
 ```sh
@@ -119,8 +122,9 @@ lsof -nP -iTCP:<port> -sTCP:LISTEN
 - `scripts/bunSocket.ts` is preloaded into a `--bun-backend` backend. It moves `Bun.serve` from
   its port to the socket in `VERIFY_BACKEND_SOCKET`. It is verification scaffolding, never part
   of the app.
-- Run state lives in `.verify/run/<port>.json` (process ids, backend, start time) with the server
-  log next to it in `.verify/run/<port>.log`.
+- Run state lives in `.verify/run/<port>.json` (process ids with their start times, backend, start
+  time) with the server log next to it in `.verify/run/<port>.log`. A process id whose start time
+  no longer matches belongs to someone else now, and `stop` leaves it alone.
 
 ## Gotchas
 

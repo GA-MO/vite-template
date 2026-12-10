@@ -35,10 +35,11 @@ Preconditions:
   bun run verify shot /notes --wait "No notes yet"
   ```
 
-- **Paging.** With more than 20 notes. The log has a second request with `cursor=`, and the count grows past 20.
+- **Paging.** With more than 20 notes. Wait for the title of a note that is only on the second
+  page (the 21st newest). The log has a second request with `cursor=`.
 
   ```sh
-  bun run verify shot /notes --wait "Newest 20 notes" --click "Load older notes" --wait "notes"
+  bun run verify shot /notes --wait "Newest 20 notes" --click "Load older notes" --wait "<21st newest title>"
   ```
 
 - **Backend down.** With no backend. The text is "We could not reach the server. It is not answering right now; try again in a moment." with a "Try again" button. The log has `→ 502`.
@@ -77,4 +78,6 @@ Preconditions:
   only in a backend whose data you may change.
 - The backend-down text and the error-preview text differ on purpose: one is HTTP 502, the other
   a network failure. Prove the one the task asks about.
+- `--wait "notes"` matches the header link "Notes" at once, so it proves nothing. Wait for text
+  that only the state you want shows.
 - The failed request is retried once before the error shows, so the log lists it twice.

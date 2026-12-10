@@ -1,6 +1,6 @@
-import { spawn } from 'node:child_process'
-import { existsSync, openSync, readFileSync, readdirSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { execFileSync, spawn } from 'node:child_process'
+import { closeSync, existsSync, openSync, readFileSync, readdirSync } from 'node:fs'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { connect, createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -50,8 +50,14 @@ export type Command =
     }
   | { kind: 'stop'; port: number | undefined }
 
+const ownedSchema = z.object({ pid: z.number(), stamp: z.string() })
+
+type Owned = z.infer<typeof ownedSchema>
+
+const NOT_STARTED: Owned = { pid: 0, stamp: '' }
+
 const runSchema = z.object({
-  pid: z.number(),
+  server: ownedSchema,
   port: z.number(),
   target: z.enum(['app', 'storybook']),
   backend: z.discriminatedUnion('kind', [
@@ -60,7 +66,7 @@ const runSchema = z.object({
     z.object({
       kind: z.literal('bun'),
       dir: z.string(),
-      pid: z.number(),
+      process: ownedSchema,
       socketDir: z.string()
     })
   ]),
@@ -197,10 +203,12 @@ export function parsePort(raw: string, source: string): number {
   return port
 }
 
+const PATH_BASE = 'http://localhost'
+
 export function parsePath(raw: string): string {
-  if (!raw.startsWith('/') || raw.startsWith('//'))
+  if (!raw.startsWith('/') || new URL(raw, PATH_BASE).origin !== PATH_BASE)
     throw new VerifyInputError(
-      `Pass a path on the app, starting with one slash, such as /notes?state=error. Got "${raw}".`
+      `Pass a path on this app that starts with one slash, such as /notes?state=error. Got "${raw}".`
     )
   return raw
 }
@@ -250,14 +258,35 @@ function runFile(port: number): string {
   return path.join(RUN_DIR, `${port}.json`)
 }
 
-function isAlive(pid: number): boolean {
-  if (pid <= 0) return false
+function signal(target: number, name: NodeJS.Signals | 0): boolean {
   try {
-    process.kill(pid, 0)
+    process.kill(target, name)
     return true
   } catch {
     return false
   }
+}
+
+function stampOf(pid: number): string {
+  try {
+    return execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], { encoding: 'utf8' }).trim()
+  } catch {
+    return ''
+  }
+}
+
+function isRunning(owned: Owned): boolean {
+  return owned.pid > 0 && signal(owned.pid, 0) && stampOf(owned.pid) === owned.stamp
+}
+
+async function stopOwned(owned: Owned) {
+  if (owned.pid <= 0) return
+  if (signal(owned.pid, 0) && stampOf(owned.pid) !== owned.stamp) return
+  const group = -owned.pid
+  if (!signal(group, 0)) return
+  signal(group, 'SIGTERM')
+  const hasExited = await poll(() => !signal(group, 0), Date.now() + STOP_TIMEOUT_MS)
+  if (!hasExited) signal(group, 'SIGKILL')
 }
 
 function readRuns(): Run[] {
@@ -315,18 +344,23 @@ function canConnectToSocket(socketPath: string): Promise<boolean> {
   })
 }
 
-function spawnDetached(
+function spawnOwned(
   command: string,
   args: string[],
   cwd: string,
   logFile: string,
   env: NodeJS.ProcessEnv
-) {
+): Owned {
   const log = openSync(logFile, 'w')
-  const child = spawn(command, args, { cwd, env, detached: true, stdio: ['ignore', log, log] })
-  child.unref()
-  if (child.pid === undefined) throw new Error(`Could not start ${command}. See ${logFile}.`)
-  return child.pid
+  try {
+    const child = spawn(command, args, { cwd, env, detached: true, stdio: ['ignore', log, log] })
+    child.once('error', () => undefined)
+    child.unref()
+    if (child.pid === undefined) throw new Error(`Could not start ${command}. See ${logFile}.`)
+    return { pid: child.pid, stamp: stampOf(child.pid) }
+  } finally {
+    closeSync(log)
+  }
 }
 
 async function poll(check: () => boolean | Promise<boolean>, deadline: number): Promise<boolean> {
@@ -336,12 +370,12 @@ async function poll(check: () => boolean | Promise<boolean>, deadline: number): 
   return poll(check, deadline)
 }
 
-async function waitFor(check: () => Promise<boolean>, pid: number, what: string, logFile: string) {
+async function waitFor(check: () => Promise<boolean>, owned: Owned, what: string, logFile: string) {
   const isReady = await poll(
-    async () => !isAlive(pid) || (await check()),
+    async () => !isRunning(owned) || (await check()),
     Date.now() + START_TIMEOUT_MS
   )
-  if (!isAlive(pid)) throw new Error(`${what} exited while starting:\n${await tail(logFile)}`)
+  if (!isRunning(owned)) throw new Error(`${what} exited while starting:\n${await tail(logFile)}`)
   if (!isReady)
     throw new Error(
       `${what} was not ready after ${START_TIMEOUT_MS / 1000} s:\n${await tail(logFile)}`
@@ -373,42 +407,75 @@ function readyCheck(run: Pick<Run, 'port' | 'target'>) {
     : answers(`${base}/iframe.html`, 'storybook-root')
 }
 
-function socketConfig(socketPath: string): string {
+function socketConfig(socketPath: string, backendLog: string): string {
+  const message = `The backend on ${socketPath} did not answer. See ${backendLog}.`
   return `import { mergeConfig } from 'vite'
 import base from ${JSON.stringify(path.join(ROOT, 'vite.config.ts'))}
 
 export default (env) =>
   mergeConfig(base(env), {
     server: {
-      proxy: { '^/backend/': { target: { socketPath: ${JSON.stringify(socketPath)} }, changeOrigin: false } }
+      proxy: {
+        '^/backend/': {
+          target: { socketPath: ${JSON.stringify(socketPath)} },
+          changeOrigin: false,
+          configure: (proxy) => {
+            proxy.on('error', () => console.error(${JSON.stringify(message)}))
+          }
+        }
+      }
     }
   })
 `
 }
 
+function isSameSetup(run: Run, command: Extract<Command, { kind: 'start' }>): boolean {
+  if (run.target !== command.target || run.backend.kind !== command.backend.kind) return false
+  if (run.backend.kind === 'url' && command.backend.kind === 'url')
+    return run.backend.url === command.backend.url
+  if (run.backend.kind === 'bun' && command.backend.kind === 'bun')
+    return run.backend.dir === command.backend.dir
+  return true
+}
+
 async function start(command: Extract<Command, { kind: 'start' }>) {
-  const port = command.port ?? (await freePort())
-  const existing = readRuns().find((run) => run.port === port)
-  if (existing && isAlive(existing.pid)) {
-    console.log(`Already running on http://localhost:${port} (${describeRun(existing)}).`)
-    console.log('Run bun run verify stop first to start it another way.')
+  const runs = readRuns()
+  const reusable =
+    command.port === undefined
+      ? runs.find((run) => isRunning(run.server) && isSameSetup(run, command))
+      : undefined
+  const port = command.port ?? reusable?.port ?? (await freePort())
+  const existing = runs.find((run) => run.port === port)
+  if (existing && isRunning(existing.server)) {
+    if (!isSameSetup(existing, command))
+      throw new VerifyInputError(
+        `Port ${port} already runs ${describeRun(existing)}. Run bun run verify stop --port ${port} first.`
+      )
+    console.log(`Already running: http://localhost:${port} (${describeRun(existing)}).`)
     return
   }
-  if (existing) await removeRun(existing)
+  if (existing) await stopRun(existing)
   if (await isPortTaken(port))
     throw new VerifyInputError(
-      `Something this run did not start answers on port ${port}. Pass another --port.`
+      `Something this skill did not start answers on port ${port}. Pass another --port.`
     )
+  const binary = path.join(
+    ROOT,
+    'node_modules/.bin',
+    command.target === 'app' ? 'vite' : 'storybook'
+  )
+  if (!existsSync(binary))
+    throw new VerifyInputError(`${path.relative(ROOT, binary)} is missing. Run bun install first.`)
   await mkdir(RUN_DIR, { recursive: true })
   const run: Run = {
-    pid: 0,
+    server: NOT_STARTED,
     port,
     target: command.target,
     backend: { kind: 'sample' },
     startedAt: new Date().toISOString()
   }
   try {
-    await launch(command, run)
+    await launch(command, run, binary)
   } catch (error) {
     await stopRun(run)
     throw error
@@ -417,7 +484,7 @@ async function start(command: Extract<Command, { kind: 'start' }>) {
   console.log(`Log: ${path.relative(ROOT, path.join(RUN_DIR, `${port}.log`))}`)
 }
 
-async function launch(command: Extract<Command, { kind: 'start' }>, run: Run) {
+async function launch(command: Extract<Command, { kind: 'start' }>, run: Run, binary: string) {
   const { port } = run
   const env: NodeJS.ProcessEnv = { ...process.env }
   const viteArgs = ['--port', String(port), '--strictPort']
@@ -432,27 +499,31 @@ async function launch(command: Extract<Command, { kind: 'start' }>, run: Run) {
       )
     const socketDir = await mkdtemp(path.join(tmpdir(), 'vite-verify-'))
     const socketPath = path.join(socketDir, 'backend.sock')
-    run.backend = { kind: 'bun', dir: command.backend.dir, pid: 0, socketDir }
+    run.backend = { kind: 'bun', dir: command.backend.dir, process: NOT_STARTED, socketDir }
     await saveRun(run)
     const backendLog = path.join(RUN_DIR, `${port}.backend.log`)
-    run.backend.pid = spawnDetached('bun', ['run', 'dev'], command.backend.dir, backendLog, {
+    run.backend.process = spawnOwned('bun', ['run', 'dev'], command.backend.dir, backendLog, {
       ...process.env,
       VERIFY_BACKEND_SOCKET: socketPath,
       BUN_OPTIONS: `--preload=${SOCKET_SHIM}`
     })
     await saveRun(run)
-    await waitFor(() => canConnectToSocket(socketPath), run.backend.pid, 'The backend', backendLog)
+    await waitFor(
+      () => canConnectToSocket(socketPath),
+      run.backend.process,
+      'The backend',
+      backendLog
+    )
     const configFile = path.join(RUN_DIR, `${port}.vite.config.mjs`)
-    await writeFile(configFile, socketConfig(socketPath))
+    await writeFile(configFile, socketConfig(socketPath, path.relative(ROOT, backendLog)))
     viteArgs.push('--config', configFile)
   }
   const isApp = command.target === 'app'
   const logFile = path.join(RUN_DIR, `${port}.log`)
-  const binary = path.join(ROOT, 'node_modules/.bin', isApp ? 'vite' : 'storybook')
   const args = isApp ? viteArgs : ['dev', '--port', String(port), '--exact-port', '--ci']
-  run.pid = spawnDetached(binary, args, ROOT, logFile, env)
+  run.server = spawnOwned(binary, args, ROOT, logFile, env)
   await saveRun(run)
-  await waitFor(() => readyCheck(run), run.pid, isApp ? 'Vite' : 'Storybook', logFile)
+  await waitFor(() => readyCheck(run), run.server, isApp ? 'Vite' : 'Storybook', logFile)
 }
 
 function describeRun(run: Run): string {
@@ -474,23 +545,9 @@ async function removeRun(run: Run) {
   if (run.backend.kind === 'bun') await rm(run.backend.socketDir, { recursive: true, force: true })
 }
 
-async function killGroup(pid: number) {
-  if (pid <= 0 || !isAlive(pid)) return
-  const signal = (name: NodeJS.Signals) => {
-    try {
-      process.kill(-pid, name)
-    } catch {
-      return
-    }
-  }
-  signal('SIGTERM')
-  const hasExited = await poll(() => !isAlive(pid), Date.now() + STOP_TIMEOUT_MS)
-  if (!hasExited) signal('SIGKILL')
-}
-
 async function stopRun(run: Run) {
-  await killGroup(run.pid)
-  if (run.backend.kind === 'bun') await killGroup(run.backend.pid)
+  await stopOwned(run.server)
+  if (run.backend.kind === 'bun') await stopOwned(run.backend.process)
   await removeRun(run)
   return !(await isPortTaken(run.port))
 }
@@ -508,7 +565,7 @@ async function stop(port: number | undefined) {
     console.log(
       isFree
         ? `Stopped ${describeRun(run)} on port ${run.port}.`
-        : `Stopped what this skill started, but something still answers on port ${run.port}.`
+        : `Stopped what this skill started, but something else still answers on port ${run.port}.`
     )
 }
 
@@ -529,11 +586,14 @@ async function doctor() {
 
 async function checkRun(run: Run) {
   const checks: [string, boolean][] = [
-    [`process ${run.pid} is alive`, isAlive(run.pid)],
+    [`server process ${run.server.pid} is the one this skill started`, isRunning(run.server)],
     [`http://localhost:${run.port} serves the ${run.target}`, await readyCheck(run)]
   ]
   if (run.backend.kind === 'bun')
-    checks.push([`backend process ${run.backend.pid} is alive`, isAlive(run.backend.pid)])
+    checks.push([
+      `backend process ${run.backend.process.pid} is the one this skill started`,
+      isRunning(run.backend.process)
+    ])
   if (run.target === 'app' && run.backend.kind !== 'sample') {
     const status = await fetch(`http://localhost:${run.port}/backend/`, {
       signal: AbortSignal.timeout(5000)
@@ -580,7 +640,7 @@ async function runStep(page: Page, step: Step) {
 }
 
 function pickRun(port: number | undefined): Run {
-  const runs = readRuns().filter((run) => isAlive(run.pid))
+  const runs = readRuns().filter((run) => isRunning(run.server))
   const run = port === undefined ? runs[0] : runs.find((entry) => entry.port === port)
   if (!run)
     throw new VerifyInputError(
@@ -610,10 +670,41 @@ function oneLine(text: string): string {
     .slice(0, 240)
 }
 
+function withWidth({ width, line }: Observation) {
+  return `${width}px ${line}`
+}
+
+async function removeEvidence(name: string) {
+  const own = new RegExp(`^${name}(-\\d+(-failed)?\\.png|\\.aria\\.yml|\\.log)$`)
+  const files = await readdir(EVIDENCE_DIR)
+  await Promise.all(
+    files.filter((file) => own.test(file)).map((file) => rm(path.join(EVIDENCE_DIR, file)))
+  )
+}
+
+async function writeShotLog(
+  command: Extract<Command, { kind: 'shot' }>,
+  url: URL,
+  run: Run,
+  requests: readonly Observation[],
+  problems: readonly Observation[]
+) {
+  const steps = command.steps.map((step) => JSON.stringify(step)).join(' ')
+  const lines = [
+    `${url.href} (${describeRun(run)})`,
+    `steps: ${steps || 'none, waited for network idle'}`,
+    ...requests.toSorted(byWidth).map(withWidth),
+    ...problems.toSorted(byWidth).map(withWidth)
+  ]
+  await writeFile(path.join(EVIDENCE_DIR, `${command.name}.log`), `${lines.join('\n')}\n`)
+}
+
 async function shot(command: Extract<Command, { kind: 'shot' }>) {
   const run = pickRun(command.port)
-  const url = new URL(command.path, `http://localhost:${run.port}`)
+  const base = `http://localhost:${run.port}`
+  const url = new URL(command.path, base)
   await mkdir(EVIDENCE_DIR, { recursive: true })
+  await removeEvidence(command.name)
   const browser = await chromium.launch({ channel: 'chrome' })
   const requests: Observation[] = []
   const problems: Observation[] = []
@@ -670,19 +761,9 @@ async function shot(command: Extract<Command, { kind: 'shot' }>) {
     )
   } finally {
     await browser.close()
+    await writeShotLog(command, url, run, requests, problems)
   }
-  const withWidth = ({ width, line }: Observation) => `${width}px ${line}`
   const logFile = path.join(EVIDENCE_DIR, `${command.name}.log`)
-  const steps = command.steps.map((step) => JSON.stringify(step)).join(' ')
-  await writeFile(
-    logFile,
-    `${[
-      `${url.href} (${describeRun(run)})`,
-      `steps: ${steps || 'none, waited for network idle'}`,
-      ...requests.toSorted(byWidth).map(withWidth),
-      ...problems.toSorted(byWidth).map(withWidth)
-    ].join('\n')}\n`
-  )
   for (const { line } of files.toSorted(byWidth)) console.log(line)
   console.log(`Requests and errors: ${path.relative(ROOT, logFile)}`)
   for (const entry of requests.toSorted(byWidth)) console.log(`  ${withWidth(entry)}`)
