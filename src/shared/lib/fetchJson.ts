@@ -60,6 +60,8 @@ export function describeRequestError(error: unknown): string {
     case 'invalid-response':
       return 'The server sent data this page does not understand. Try again, and tell the team if it keeps happening.'
     case 'http':
+      if (failure.status === 502 || failure.status === 504)
+        return 'We could not reach the server. Check your connection and try again.'
       if (failure.status >= 500) return 'The server ran into a problem. Try again in a moment.'
       if (failure.status === 404) return 'This data no longer exists or has moved.'
       if (failure.status === 401 || failure.status === 403)

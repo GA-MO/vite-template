@@ -101,6 +101,9 @@ describe('describeRequestError', () => {
     [{ kind: 'network' }, /connection/],
     [{ kind: 'invalid-response' }, /does not understand/],
     [{ kind: 'http', status: 500 }, /server ran into a problem/],
+    [{ kind: 'http', status: 503 }, /server ran into a problem/],
+    [{ kind: 'http', status: 502 }, /could not reach the server/],
+    [{ kind: 'http', status: 504 }, /could not reach the server/],
     [{ kind: 'http', status: 404 }, /no longer exists/],
     [{ kind: 'http', status: 403 }, /access/],
     [{ kind: 'http', status: 429 }, /error 429/]

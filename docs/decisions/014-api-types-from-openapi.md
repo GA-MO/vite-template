@@ -35,7 +35,12 @@ await listNotes({ query: { limit: 20 }, signal })
   non-finite numbers, objects and `null` in the query. These throw `EndpointInputError`.
 - Requests go to `/backend/...`. `vite.config.ts` proxies that prefix to `API_URL`
   (`http://localhost:3000` when unset) in `dev` and `preview`. In production the host serves the
-  same prefix. `/api/` stays free for the sample JSON in `public/api/`.
+  same prefix. `/api/` stays free for the sample JSON in `public/api/`. When nothing answers at
+  `API_URL`, Vite replies 502 and prints which URL it tried; `describeRequestError` words 502 and
+  504 as "could not reach the server".
+- `endpoint()` sends no auth headers yet. The first project with a protected endpoint adds a
+  `headers` field to the call input (or one shared `getHeaders` in `endpoint.ts`), rather than a
+  second way to call the API.
 
 ## Why a pinned devDependency and not `bunx`
 

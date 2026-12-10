@@ -67,29 +67,30 @@ function fileProblem(file: string, error: unknown): string {
 }
 
 async function fetchSpec(url: URL): Promise<SpecText> {
-  const response = await fetch(url, {
-    headers: { accept: 'application/json, application/yaml;q=0.9' },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
-  }).catch((error: unknown) => {
+  const unreachable = (error: unknown) => {
     const timedOut = error instanceof DOMException && error.name === 'TimeoutError'
-    throw new SpecError(
+    return new SpecError(
       timedOut
         ? `${url.href} did not answer within ${FETCH_TIMEOUT_MS / 1000} seconds. Check that the backend is running.`
         : `Could not reach ${url.href}. Start the backend, or check the host and port.`
     )
+  }
+  const response = await fetch(url, {
+    headers: { accept: 'application/json, application/yaml;q=0.9' },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+  }).catch((error: unknown) => {
+    throw unreachable(error)
   })
   if (!response.ok)
     throw new SpecError(
       `${url.href} answered HTTP ${response.status}. Check the URL: bun-template serves the document at /openapi/json, go-template at /openapi.json.`
     )
   const contentType = response.headers.get('content-type') ?? ''
+  const text = await response.text().catch((error: unknown) => {
+    throw unreachable(error)
+  })
   const format = /yaml/i.test(contentType) ? 'yaml' : formatOf(url.pathname)
-  return {
-    label: url.href,
-    text: await response.text(),
-    format,
-    refBase: pathToFileURL(`${process.cwd()}/`)
-  }
+  return { label: url.href, text, format, refBase: url }
 }
 
 function formatOf(name: string): SpecText['format'] {
@@ -128,12 +129,15 @@ function checkSpec({ label, text, format }: SpecText): void {
 
 async function generateTypes(spec: SpecText): Promise<string> {
   checkSpec(spec)
-  const ast = await openapiTS(spec.text.trim(), { cwd: spec.refBase, silent: true }).catch(
-    (error: unknown) => {
-      const reason = error instanceof Error ? error.message : String(error)
-      throw new SpecError(`${spec.label} is not a valid OpenAPI document: ${reason}`)
-    }
-  )
+  const local = spec.refBase.protocol === 'file:'
+  const source = local ? spec.text.trim() : spec.refBase
+  const ast = await openapiTS(source, {
+    ...(local ? { cwd: spec.refBase } : {}),
+    silent: true
+  }).catch((error: unknown) => {
+    const reason = error instanceof Error ? error.message : String(error)
+    throw new SpecError(`${spec.label} is not a valid OpenAPI document: ${reason}`)
+  })
   return HEADER + astToString(ast)
 }
 

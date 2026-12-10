@@ -65,12 +65,24 @@ const NOTES = {
   nextCursor: 'AAAAAAAAAAAAAAAAAAAAAA'
 }
 
-function serveNotes(body: unknown) {
+const OLDER_NOTES = {
+  items: [
+    {
+      id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f',
+      title: 'Kickoff checklist',
+      body: 'Book the room, send the agenda, share the shared drive link.',
+      createdAt: '2026-11-02T08:00:00.000Z',
+      updatedAt: '2026-11-02T08:00:00.000Z'
+    }
+  ]
+}
+
+function serveNotes(pages: Record<string, unknown>) {
   const real = globalThis.fetch
   globalThis.fetch = (input, init) => {
-    const url = input instanceof Request ? input.url : String(input)
-    if (!url.includes('/backend/notes')) return real(input, init)
-    return Promise.resolve(Response.json(body))
+    const url = new URL(input instanceof Request ? input.url : String(input), location.origin)
+    if (!url.pathname.startsWith('/backend/notes')) return real(input, init)
+    return Promise.resolve(Response.json(pages[url.searchParams.get('cursor') ?? 'first']))
   }
   return () => {
     globalThis.fetch = real
@@ -79,22 +91,27 @@ function serveNotes(body: unknown) {
 
 export const NotesReady = meta.story({
   args: { url: '/notes' },
-  beforeEach: () => serveNotes(NOTES),
-  play: async ({ canvas }) => {
+  beforeEach: () => serveNotes({ first: NOTES, [NOTES.nextCursor]: OLDER_NOTES }),
+  play: async ({ canvas, userEvent }) => {
     await expect(await canvas.findByText('Newest 3 notes')).toBeVisible()
     await expect(canvas.getByText('สรุปประชุมทีมขายประจำสัปดาห์')).toBeVisible()
-    await expect(canvas.getByRole('button', { name: 'Load older notes' })).toBeEnabled()
     await expect(canvas.getByRole('link', { name: 'Notes' })).toHaveAttribute(
       'aria-current',
       'page'
     )
+    await userEvent.click(canvas.getByRole('button', { name: 'Load older notes' }))
+    await expect(await canvas.findByText('Kickoff checklist')).toBeVisible()
+    await expect(canvas.getByText('4 notes')).toBeVisible()
+    await expect(canvas.queryByRole('button', { name: 'Load older notes' })).toBeNull()
   }
 })
 
 export const NotesRejectsAResponseThatBreaksTheContract = meta.story({
   args: { url: '/notes' },
   beforeEach: () =>
-    serveNotes({ items: [{ ...NOTES.items[0], updatedAt: 'yesterday' }], nextCursor: 42 }),
+    serveNotes({
+      first: { items: [{ ...NOTES.items[0], updatedAt: 'yesterday' }], nextCursor: 42 }
+    }),
   play: async ({ canvas }) => {
     await expect(
       await canvas.findByText('Could not load notes', {}, { timeout: 4000 })

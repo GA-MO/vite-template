@@ -30,8 +30,11 @@ Then make it yours:
    the first real page. Keep its loading, empty, error and no-access states.
 4. Point it at your backend: `bun run api:types http://localhost:3000/openapi/json` (bun-template)
    or `bun run api:types http://localhost:8080/openapi.json` (go-template), then
-   `API_URL=http://localhost:8080 bun run dev` for a backend on another port.
-   `src/routes/notes.tsx` is the example page that calls it.
+   `API_URL=http://localhost:8080 bun run dev` for a backend on another port. The app calls
+   `/backend/...`, which `bun run dev` and `bun run preview` forward to `API_URL`; in production
+   the host must forward `/backend/` the same way. `src/routes/notes.tsx` and `src/routes/-notes/`
+   are the example page that calls it: replace them, and the Notes entry in `NAV_LINKS` in
+   `src/routes/__root.tsx`, with your first real page.
 5. Read `AGENTS.md`. It is the short rulebook for people and AI agents. `CLAUDE.md` imports it,
    and `.claude/skills/` has recipes for new components, pages, APIs and libraries.
 5. Put the link to the backend repository's design doc on the first line of `docs/design.md`.

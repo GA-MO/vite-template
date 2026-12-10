@@ -5,28 +5,38 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import { defineConfig, type ProxyOptions } from 'vite'
 import { BACKEND_PREFIX } from './src/shared/api/backend.ts'
 
-const API_URL = process.env['API_URL'] ?? 'http://localhost:3000'
-
-if (!URL.canParse(API_URL) || !/^https?:$/.test(new URL(API_URL).protocol))
-  throw new Error(
-    `API_URL must be an http or https URL, such as http://localhost:3000. Got "${API_URL}".`
-  )
-
-const backendProxy: Record<string, ProxyOptions> = {
-  [`^${BACKEND_PREFIX}/`]: {
-    target: API_URL,
-    changeOrigin: true,
-    rewrite: (path) => path.slice(BACKEND_PREFIX.length)
+function backendProxy(apiUrl: string): Record<string, ProxyOptions> {
+  if (!URL.canParse(apiUrl) || !/^https?:$/.test(new URL(apiUrl).protocol))
+    throw new Error(
+      `API_URL must be an http or https URL, such as http://localhost:3000. Got "${apiUrl}".`
+    )
+  return {
+    [`^${BACKEND_PREFIX}/`]: {
+      target: apiUrl,
+      changeOrigin: true,
+      rewrite: (path) => path.slice(BACKEND_PREFIX.length),
+      configure: (proxy) => {
+        proxy.on('error', () => {
+          console.error(
+            `No backend answered at ${apiUrl}. Start it, or run with API_URL=<its URL>.`
+          )
+        })
+      }
+    }
   }
 }
 
-export default defineConfig({
-  plugins: [
-    tanstackRouter({ target: 'react', autoCodeSplitting: true }),
-    react(),
-    babel({ presets: [reactCompilerPreset()] }),
-    tailwindcss()
-  ],
-  server: { proxy: backendProxy },
-  preview: { proxy: backendProxy }
+export default defineConfig(({ command }) => {
+  const proxy =
+    command === 'serve' ? backendProxy(process.env['API_URL'] ?? 'http://localhost:3000') : {}
+  return {
+    plugins: [
+      tanstackRouter({ target: 'react', autoCodeSplitting: true }),
+      react(),
+      babel({ presets: [reactCompilerPreset()] }),
+      tailwindcss()
+    ],
+    server: { proxy },
+    preview: { proxy }
+  }
 })

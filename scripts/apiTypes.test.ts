@@ -48,6 +48,34 @@ const ROUTES: Record<string, { status: number; type: string; body: string }> = {
   '/openapi.json': { status: 200, type: 'application/json', body: JSON.stringify(SPEC) },
   '/openapi.yaml': { status: 200, type: 'application/yaml', body: YAML_SPEC },
   '/docs': { status: 200, type: 'text/html', body: '<!doctype html><title>Docs</title>' },
+  '/split/openapi.json': {
+    status: 200,
+    type: 'application/json',
+    body: JSON.stringify({
+      ...SPEC,
+      paths: {
+        '/items': {
+          get: {
+            responses: {
+              '200': {
+                description: 'OK',
+                content: { 'application/json': { schema: { $ref: './item.json' } } }
+              }
+            }
+          }
+        }
+      }
+    })
+  },
+  '/split/item.json': {
+    status: 200,
+    type: 'application/json',
+    body: JSON.stringify({
+      type: 'object',
+      properties: { sku: { type: 'string' } },
+      required: ['sku']
+    })
+  },
   '/broken': { status: 200, type: 'application/json', body: '{"openapi": "3.1.0",' }
 }
 
@@ -147,6 +175,10 @@ describe('apiTypes', () => {
     const fromFile = await generate(['openapi.json'])
     const fromUrl = await generate([`${origin}/openapi.json`])
     expect(fromUrl).toBe(fromFile)
+  })
+
+  it('resolves a relative $ref against the URL it fetched', async () => {
+    expect(await generate([`${origin}/split/openapi.json`])).toContain('sku: string')
   })
 
   it('reads YAML from a .yaml file and from a YAML response', async () => {
