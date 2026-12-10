@@ -37,7 +37,7 @@ Then make it yours:
    `src/routes/__root.tsx`, with your first real page.
 5. Read `AGENTS.md`. It is the short rulebook for people and AI agents. `CLAUDE.md` imports it,
    and `.claude/skills/` has recipes for new components, pages, APIs and libraries.
-5. Put the link to the backend repository's design doc on the first line of `docs/design.md`.
+6. Put the link to the backend repository's design doc on the first line of `docs/design.md`.
 
 ## Change the theme in 1 minute
 
