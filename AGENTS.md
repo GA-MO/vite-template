@@ -20,6 +20,7 @@ bun run lint            # oxlint --type-aware + prettier --check
 bun run test            # unit tests + every story in Chrome (a11y, contrast, play)
 bun run test:smoke      # clean copy: install, every check, build, preview, compiler output
 bun run api:types <path or URL>  # types for the backend API from its openapi.json
+bun run verify start    # serve the app for a check; then verify shot <path>, verify stop
 bun run check:latest    # fails when a dependency is behind its latest major
 bun run audit           # known vulnerabilities in the lockfile
 ```
@@ -65,6 +66,7 @@ docs/decisions/         one ADR per choice, with evidence
 | Connect an API with zod and TanStack Query   | `.claude/skills/connect-api/SKILL.md`   |
 | Call a backend that has an OpenAPI document  | `.claude/skills/connect-api/SKILL.md`   |
 | Add an approved library (form, chart, toast) | `.claude/skills/add-lib/SKILL.md`       |
+| Run the app, open a page or state, evidence  | `.claude/skills/verify/SKILL.md`        |
 | Look at the real screen after a UI change    | `.claude/skills/ui-check/SKILL.md`      |
 
 ## Talk to the person in their terms

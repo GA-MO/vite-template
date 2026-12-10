@@ -62,21 +62,22 @@ themes. The structure is explained in [ADR 009](docs/decisions/009-theme.md).
 
 ## Scripts
 
-| Script                    | What it does                                                                                       |
-| ------------------------- | -------------------------------------------------------------------------------------------------- |
-| `bun run dev`             | Vite dev server on port 5173 (`--port 4000` for another)                                           |
-| `bun run build`           | Typecheck, then a production build in `dist/`                                                      |
-| `bun run preview`         | Serve `dist/`                                                                                      |
-| `bun run typecheck`       | `tsc -b` with TypeScript 7                                                                         |
-| `bun run lint`            | oxlint with type-aware rules, then `prettier --check`                                              |
-| `bun run format`          | oxlint's safe fixes, then Prettier                                                                 |
-| `bun run test`            | Unit tests and convention checks in Node, every story as a test in headless Chrome                 |
-| `bun run storybook`       | Storybook on port 6006                                                                             |
-| `bun run build-storybook` | Static Storybook in `storybook-static/`                                                            |
-| `bun run test:smoke`      | Clean copy in a temp folder: install from the lockfile, every check, build, serve, request the API |
-| `bun run api:types <src>` | Types for the backend API from its `openapi.json` (a path or a URL), see ADR 014                   |
-| `bun run check:latest`    | Fails, with names, when a dependency is behind its latest major; `--write` refreshes the table     |
-| `bun run audit`           | Known vulnerabilities in the installed packages                                                    |
+| Script                    | What it does                                                                                                                 |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `bun run dev`             | Vite dev server on port 5173 (`--port 4000` for another)                                                                     |
+| `bun run build`           | Typecheck, then a production build in `dist/`                                                                                |
+| `bun run preview`         | Serve `dist/`                                                                                                                |
+| `bun run typecheck`       | `tsc -b` with TypeScript 7                                                                                                   |
+| `bun run lint`            | oxlint with type-aware rules, then `prettier --check`                                                                        |
+| `bun run format`          | oxlint's safe fixes, then Prettier                                                                                           |
+| `bun run test`            | Unit tests and convention checks in Node, every story as a test in headless Chrome                                           |
+| `bun run storybook`       | Storybook on port 6006                                                                                                       |
+| `bun run build-storybook` | Static Storybook in `storybook-static/`                                                                                      |
+| `bun run test:smoke`      | Clean copy in a temp folder: install from the lockfile, every check, build, serve, request the API                           |
+| `bun run api:types <src>` | Types for the backend API from its `openapi.json` (a path or a URL), see ADR 014                                             |
+| `bun run verify <cmd>`    | `start`, `shot <path>`, `doctor`, `stop`: serve the app on a free port and screenshot it in Chrome (`.claude/skills/verify`) |
+| `bun run check:latest`    | Fails, with names, when a dependency is behind its latest major; `--write` refreshes the table                               |
+| `bun run audit`           | Known vulnerabilities in the installed packages                                                                              |
 
 ## Preview page states
 

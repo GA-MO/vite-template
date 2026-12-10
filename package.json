@@ -15,6 +15,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "api:types": "bun scripts/apiTypes.ts",
+    "verify": "bun scripts/verify.ts",
     "typecheck": "tsc -b",
     "lint": "oxlint --type-aware --deny-warnings && prettier --check .",
     "format": "oxlint --type-aware --fix && prettier --write .",

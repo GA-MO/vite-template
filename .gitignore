@@ -8,3 +8,4 @@ coverage
 .env*.local
 .vitest-attachments
 __screenshots__
+.verify
