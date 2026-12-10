@@ -41,7 +41,7 @@ function NotesPage() {
         footer={
           hasNextPage ? (
             <div className='flex flex-wrap items-center justify-end gap-3'>
-              {isFetchNextPageError && (
+              {isFetchNextPageError && !isFetchingNextPage && (
                 <span role='alert' className='mr-auto text-danger'>
                   Could not load older notes.
                 </span>
@@ -54,11 +54,7 @@ function NotesPage() {
                   void fetchNextPage()
                 }}
               >
-                {isFetchingNextPage
-                  ? 'Loading'
-                  : isFetchNextPageError
-                    ? 'Try again'
-                    : 'Load older notes'}
+                {nextPageLabel(isFetchingNextPage, isFetchNextPageError)}
               </Button>
             </div>
           ) : undefined
@@ -68,6 +64,11 @@ function NotesPage() {
       </Card>
     </NotesLayout>
   )
+}
+
+function nextPageLabel(isFetching: boolean, hasFailed: boolean): string {
+  if (hasFailed) return isFetching ? 'Retrying' : 'Try again'
+  return isFetching ? 'Loading' : 'Load older notes'
 }
 
 function countLabel(count: number, hasMore: boolean): string {

@@ -26,9 +26,11 @@ function backendProxy(apiUrl: string): Record<string, ProxyOptions> {
   }
 }
 
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
   const proxy =
-    command === 'serve' ? backendProxy(process.env['API_URL'] ?? 'http://localhost:3000') : {}
+    command === 'serve' && mode !== 'test'
+      ? backendProxy(process.env['API_URL'] ?? 'http://localhost:3000')
+      : {}
   return {
     plugins: [
       tanstackRouter({ target: 'react', autoCodeSplitting: true }),

@@ -90,7 +90,8 @@ async function fetchSpec(url: URL): Promise<SpecText> {
     throw unreachable(error)
   })
   const format = /yaml/i.test(contentType) ? 'yaml' : formatOf(url.pathname)
-  return { label: url.href, text, format, refBase: url }
+  const finalUrl = URL.canParse(response.url) ? new URL(response.url) : url
+  return { label: url.href, text, format, refBase: finalUrl }
 }
 
 function formatOf(name: string): SpecText['format'] {
@@ -131,14 +132,23 @@ async function generateTypes(spec: SpecText): Promise<string> {
   checkSpec(spec)
   const local = spec.refBase.protocol === 'file:'
   const source = local ? spec.text.trim() : spec.refBase
-  const ast = await openapiTS(source, {
+  const generated = openapiTS(source, {
     ...(local ? { cwd: spec.refBase } : {}),
     silent: true
   }).catch((error: unknown) => {
     const reason = error instanceof Error ? error.message : String(error)
     throw new SpecError(`${spec.label} is not a valid OpenAPI document: ${reason}`)
   })
-  return HEADER + astToString(ast)
+  const stalled = new Promise<never>((_, reject) => {
+    setTimeout(() => {
+      reject(
+        new SpecError(
+          `${spec.label} or a document it references did not finish loading within ${FETCH_TIMEOUT_MS / 1000} seconds. Check that the backend is running.`
+        )
+      )
+    }, FETCH_TIMEOUT_MS).unref()
+  })
+  return HEADER + astToString(await Promise.race([generated, stalled]))
 }
 
 export async function apiTypes(args: readonly string[], cwd: string, root: string) {
