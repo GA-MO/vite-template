@@ -15,7 +15,9 @@ for.
 ## Server and client state
 
 Name the backend endpoints each screen reads and writes, and any state that is neither server data
-nor in the URL ([ADR 006](decisions/006-server-state-in-tanstack-query.md)).
+nor in the URL ([ADR 006](decisions/006-server-state-in-tanstack-query.md)). Endpoints are the
+`endpoint()` definitions next to each route, typed from the backend's OpenAPI document
+([ADR 014](decisions/014-api-types-from-openapi.md)); the `/notes` example reads `GET /notes`.
 
 ## UI flows
 

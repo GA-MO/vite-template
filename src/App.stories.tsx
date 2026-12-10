@@ -37,3 +37,103 @@ export const SkeletonSoonAfterNavigation = meta.story({
     await expect(performance.now() - start).toBeLessThan(PENDING_MS + 400)
   }
 })
+
+const NOTES = {
+  items: [
+    {
+      id: '6f1c2b3a-4d5e-4f60-8a71-9b2c3d4e5f60',
+      title: 'Quarterly planning: decisions we still owe the finance team before the budget review',
+      body: 'Confirm the hiring plan for the platform team, move the vendor renewal to March, and send the revised headcount sheet with the assumptions written out so nobody has to guess what changed since the last version.',
+      createdAt: '2026-12-08T09:15:00.000Z',
+      updatedAt: '2026-12-09T14:02:00.000Z'
+    },
+    {
+      id: '0b5c3f86-6d3a-4f43-9a52-2a0e0c8a5f11',
+      title: 'สรุปประชุมทีมขายประจำสัปดาห์',
+      body: 'ลูกค้ารายใหม่สามราย ต้องส่งใบเสนอราคาภายในวันศุกร์',
+      createdAt: '2026-12-01T03:30:00.000Z',
+      updatedAt: '2026-12-02T09:00:00+07:00'
+    },
+    {
+      id: '9d8e7f60-1a2b-4c3d-8e4f-5a6b7c8d9e0f',
+      title: 'Groceries',
+      body: '',
+      createdAt: '2026-11-20T18:00:00.000Z',
+      updatedAt: '2026-11-20T18:00:00.000Z'
+    }
+  ],
+  nextCursor: 'AAAAAAAAAAAAAAAAAAAAAA'
+}
+
+function serveNotes(body: unknown) {
+  const real = globalThis.fetch
+  globalThis.fetch = (input, init) => {
+    const url = input instanceof Request ? input.url : String(input)
+    if (!url.includes('/backend/notes')) return real(input, init)
+    return Promise.resolve(Response.json(body))
+  }
+  return () => {
+    globalThis.fetch = real
+  }
+}
+
+export const NotesReady = meta.story({
+  args: { url: '/notes' },
+  beforeEach: () => serveNotes(NOTES),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('Newest 3 notes')).toBeVisible()
+    await expect(canvas.getByText('สรุปประชุมทีมขายประจำสัปดาห์')).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Load older notes' })).toBeEnabled()
+    await expect(canvas.getByRole('link', { name: 'Notes' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
+  }
+})
+
+export const NotesRejectsAResponseThatBreaksTheContract = meta.story({
+  args: { url: '/notes' },
+  beforeEach: () =>
+    serveNotes({ items: [{ ...NOTES.items[0], updatedAt: 'yesterday' }], nextCursor: 42 }),
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText('Could not load notes', {}, { timeout: 4000 })
+    ).toBeVisible()
+    await expect(
+      canvas.getByText(/The server sent data this page does not understand/)
+    ).toBeVisible()
+  }
+})
+
+export const NotesLoading = meta.story({
+  args: { url: '/notes?state=loading' },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('Loading notes', {}, { timeout: 2000 })).toBeVisible()
+  }
+})
+
+export const NotesEmpty = meta.story({
+  args: { url: '/notes?state=empty' },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('No notes yet', {}, { timeout: 4000 })).toBeVisible()
+  }
+})
+
+export const NotesError = meta.story({
+  args: { url: '/notes?state=error' },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText('Could not load notes', {}, { timeout: 4000 })
+    ).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Try again' })).toBeEnabled()
+  }
+})
+
+export const NotesDenied = meta.story({
+  args: { url: '/notes?state=denied' },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText('You do not have access to notes', {}, { timeout: 4000 })
+    ).toBeVisible()
+  }
+})

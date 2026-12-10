@@ -1,21 +1,31 @@
 ---
 name: connect-api
-description: Connect a REST endpoint with fetchJson, a zod/mini schema and TanStack Query queryOptions, with tests for bad payloads. Use when asked to load data from an API, replace sample JSON with a real endpoint, or add a mutation.
+description: Connect a REST endpoint with endpoint() or fetchJson, a zod/mini schema and TanStack Query queryOptions, with tests for bad payloads. Use when asked to load data from an API, generate API types from an openapi.json, replace sample JSON with a real endpoint, or add a mutation.
 ---
 
 # Connect an API
 
-1. Ask for the endpoint's OpenAPI schema or a real response. Never guess the shape. If the
-   backend is not ready, put a sample in `public/api/<name>.json` with real-looking values and
-   one very long value.
+1. Ask for the endpoint's OpenAPI document or a real response. Never guess the shape.
+   - The backend has an OpenAPI document (bun-template serves it at `/openapi/json`, go-template
+     at `/openapi.json`): run `bun run api:types <path or URL>`. It writes
+     `src/shared/api/openapi.gen.ts`. Commit it. Run it again whenever the API changes, then
+     `bun run typecheck` lists every endpoint whose schema no longer fits.
+   - No document and no backend yet: put a sample in `public/api/<name>.json` with real-looking
+     values and one very long value, and use `fetchJson` until the backend exists.
 2. Write the schema in the route's `-folder` (or `features/<name>/`) with `zod/mini`, as
    `src/routes/-projects/projects.ts` does:
    - `import * as z from 'zod/mini'`, checks through `.check(...)`.
    - Turn wire formats into domain types at the boundary (`z.iso.date()` piped to a `Date`).
    - Export `type X = z.output<typeof xSchema>`; never write the type by hand.
-3. Fetch only through `fetchJson(url, schema, { signal })` from `src/shared/lib/fetchJson.ts`.
-   It throws `RequestError` with a typed `failure` (network, http status, invalid payload).
-   No axios, no bare `fetch` in components.
+3. With an OpenAPI document, define the call once with `endpoint()` from
+   `src/shared/api/endpoint.ts`, as `src/routes/-notes/notes.ts` does:
+   `endpoint({ method: 'get', path: '/notes', response: notePageSchema })`. Call it with
+   `{ path, query, body, signal }`, all typed from the document. `tsc` fails when the schema
+   rejects a body the document allows, so a backend change shows up after `api:types`. It sends
+   to `/backend/...`, which `vite.config.ts` proxies to `API_URL` (default
+   `http://localhost:3000`). Without a document, fetch through `fetchJson(url, schema, { signal })`
+   from `src/shared/lib/fetchJson.ts`. Both throw `RequestError` with a typed `failure` (network,
+   http status, invalid payload). No axios, no bare `fetch` in components.
 4. Wrap it in `queryOptions({ queryKey: ['name', ...params], queryFn: ({ signal }) => ... })`.
    The key holds every input the request depends on.
 5. Mutations: `useMutation` with `onSuccess: () => queryClient.invalidateQueries({ queryKey })`.

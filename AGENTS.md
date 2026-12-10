@@ -19,6 +19,7 @@ bun run typecheck       # tsc 7
 bun run lint            # oxlint --type-aware + prettier --check
 bun run test            # unit tests + every story in Chrome (a11y, contrast, play)
 bun run test:smoke      # clean copy: install, every check, build, preview, compiler output
+bun run api:types <path or URL>  # types for the backend API from its openapi.json
 bun run check:latest    # fails when a dependency is behind its latest major
 bun run audit           # known vulnerabilities in the lockfile
 ```
@@ -35,6 +36,7 @@ src/
   features/<name>/      a slice used by several routes; others import only its index.ts
   shared/ui/<Name>/     components with a second user, each with <Name>.stories.tsx
   shared/lib/           framework-free helpers with a second user
+  shared/api/           endpoint() and openapi.gen.ts, written by bun run api:types
   router.ts             createAppRouter: route tree, query context, pending timing
   theme.css             the theme: knobs on :root, semantic tokens in @theme
   styles.css            Tailwind import and the few custom utilities
@@ -48,7 +50,8 @@ docs/decisions/         one ADR per choice, with evidence
 - Colocate first. Code used by one route lives in a `-folder` next to it. Move it to `shared/`
   when a second route uses it, or to `features/<name>/` when a slice outgrows one route
   ([ADR 011](docs/decisions/011-structure.md)).
-- `src/routeTree.gen.ts` and `bun.lock` are generated. Never edit them by hand.
+- `src/routeTree.gen.ts`, `src/shared/api/openapi.gen.ts` and `bun.lock` are generated. Never edit
+  them by hand.
 - A change to a flow, entity or boundary updates `docs/design.md` in the same commit.
 - `src/routes/index.tsx` is a placeholder. When someone asks for "a system to track our assets",
   build it at `/` and let it replace the example page.
@@ -60,6 +63,7 @@ docs/decisions/         one ADR per choice, with evidence
 | New component with stories                   | `.claude/skills/new-component/SKILL.md` |
 | New page and route                           | `.claude/skills/add-route/SKILL.md`     |
 | Connect an API with zod and TanStack Query   | `.claude/skills/connect-api/SKILL.md`   |
+| Call a backend that has an OpenAPI document  | `.claude/skills/connect-api/SKILL.md`   |
 | Add an approved library (form, chart, toast) | `.claude/skills/add-lib/SKILL.md`       |
 | Look at the real screen after a UI change    | `.claude/skills/ui-check/SKILL.md`      |
 
@@ -92,6 +96,8 @@ Ask visually ("tighter or further apart?"), not technically ("gap-2 or gap-3?").
   ([ADR 006](docs/decisions/006-server-state-in-tanstack-query.md)).
 - External data is `unknown` until a zod schema parses it: `fetchJson(url, schema, init)` from
   `src/shared/lib/fetchJson.ts`. Schemas use `zod/mini`.
+- A backend with an OpenAPI document is called through `endpoint()` from `src/shared/api`, never
+  a hand-built URL ([ADR 014](docs/decisions/014-api-types-from-openapi.md)).
 - A route's loader calls `context.queryClient.ensureQueryData(query)`, and the page calls
   `useSuspenseQuery(query)` with the same `queryOptions`.
 - Search params go through `validateSearch` with `z.catch` fallbacks, so a bad link never crashes.
