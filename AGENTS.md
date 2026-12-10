@@ -40,6 +40,7 @@ src/
   styles.css            Tailwind import and the few custom utilities
 public/api/             sample JSON served in dev and preview
 scripts/                checks run by Bun and Vitest
+docs/design.md          what the frontend adds to the product's main design doc
 docs/decisions/         one ADR per choice, with evidence
 .claude/skills/         recipes for recurring tasks
 ```
@@ -48,6 +49,7 @@ docs/decisions/         one ADR per choice, with evidence
   when a second route uses it, or to `features/<name>/` when a slice outgrows one route
   ([ADR 011](docs/decisions/011-structure.md)).
 - `src/routeTree.gen.ts` and `bun.lock` are generated. Never edit them by hand.
+- A change to a flow, entity or boundary updates `docs/design.md` in the same commit.
 - `src/routes/index.tsx` is a placeholder. When someone asks for "a system to track our assets",
   build it at `/` and let it replace the example page.
 
