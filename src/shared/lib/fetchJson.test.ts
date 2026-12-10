@@ -49,6 +49,12 @@ describe('fetchJson', () => {
     await expect(failureOf(fetchJson('/x', schema))).resolves.toEqual({ kind: 'invalid-response' })
   })
 
+  it('parses a 204 as no body, so a schema that expects data still rejects it', async () => {
+    respondWith(null, { status: 204 })
+    await expect(failureOf(fetchJson('/x', schema))).resolves.toEqual({ kind: 'invalid-response' })
+    await expect(fetchJson('/x', z.undefined())).resolves.toBeUndefined()
+  })
+
   it.each([404, 500, 503, 401])('reports HTTP %i with its status', async (status) => {
     respondWith('{}', { status })
     await expect(failureOf(fetchJson('/x', schema))).resolves.toEqual({ kind: 'http', status })

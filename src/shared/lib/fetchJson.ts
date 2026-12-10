@@ -23,9 +23,12 @@ export async function fetchJson<Schema extends z.core.$ZodType>(
   })
   if (!response.ok) throw new RequestError({ kind: 'http', status: response.status })
 
-  const body: unknown = await response.json().catch((cause: unknown) => {
-    throw failUnlessAborted(cause, init, { kind: 'invalid-response' })
-  })
+  const body: unknown =
+    response.status === 204
+      ? undefined
+      : await response.json().catch((cause: unknown) => {
+          throw failUnlessAborted(cause, init, { kind: 'invalid-response' })
+        })
   const parsed = z.safeParse(schema, body)
   if (!parsed.success) throw new RequestError({ kind: 'invalid-response' }, { cause: parsed.error })
   return parsed.data
