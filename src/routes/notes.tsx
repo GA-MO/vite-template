@@ -5,7 +5,8 @@ import { Button } from '../shared/ui/Button/Button'
 import { Card, type CardState } from '../shared/ui/Card/Card'
 import { cx } from '../shared/lib/cx'
 import { describeRequestError, isAccessDenied } from '../shared/lib/fetchJson'
-import { formatUpdated, notesQuery, notesSearchSchema, type Note } from './-notes/notes'
+import { formatShortDate } from '../shared/lib/formatShortDate'
+import { notesQuery, notesSearchSchema, type Note } from './-notes/notes'
 
 export const Route = createFileRoute('/notes')({
   validateSearch: notesSearchSchema,
@@ -41,8 +42,8 @@ function NotesPage() {
           hasNextPage ? (
             <div className='flex flex-wrap items-center justify-end gap-3'>
               {isFetchNextPageError && (
-                <span role='alert' className='mr-auto'>
-                  Could not load older notes. Try again.
+                <span role='alert' className='mr-auto text-danger'>
+                  Could not load older notes.
                 </span>
               )}
               <Button
@@ -53,7 +54,11 @@ function NotesPage() {
                   void fetchNextPage()
                 }}
               >
-                {isFetchingNextPage ? 'Loading' : 'Load older notes'}
+                {isFetchingNextPage
+                  ? 'Loading'
+                  : isFetchNextPageError
+                    ? 'Try again'
+                    : 'Load older notes'}
               </Button>
             </div>
           ) : undefined
@@ -140,7 +145,7 @@ function NoteList({ notes }: { notes: readonly Note[] }) {
             )}
           </div>
           <p className='shrink-0 text-right text-sm whitespace-nowrap text-fg-muted tabular-nums'>
-            <time dateTime={note.updatedAt.toISOString()}>{formatUpdated(note.updatedAt)}</time>
+            <time dateTime={note.createdAt.toISOString()}>{formatShortDate(note.createdAt)}</time>
           </p>
         </li>
       ))}

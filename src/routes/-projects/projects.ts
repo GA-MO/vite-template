@@ -83,13 +83,3 @@ export function summarizeProjects(projects: readonly Project[]) {
     behind: count(['at_risk', 'blocked'])
   }
 }
-
-const DUE_DATE_FORMAT = new Intl.DateTimeFormat('en', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric'
-})
-
-export function formatDueDate(dueDate: Date): string {
-  return DUE_DATE_FORMAT.format(dueDate)
-}

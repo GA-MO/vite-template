@@ -55,13 +55,3 @@ export function notesQuery(preview: PreviewState | undefined) {
     getNextPageParam: (page: NotePage) => page.nextCursor
   })
 }
-
-const UPDATED_FORMAT = new Intl.DateTimeFormat('en', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric'
-})
-
-export function formatUpdated(date: Date): string {
-  return UPDATED_FORMAT.format(date)
-}

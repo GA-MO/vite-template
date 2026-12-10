@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import fixture from '../../../public/api/projects.json'
+import { formatShortDate } from '../../shared/lib/formatShortDate'
 import {
   filterProjects,
-  formatDueDate,
   projectsResponseSchema,
   projectsSearchSchema,
   summarizeProjects,
@@ -116,6 +116,6 @@ describe('dueDate', () => {
     const { projects } = projectsResponseSchema.parse({
       projects: [{ ...validInput, dueDate: '2027-01-01' }]
     })
-    expect(projects.map((project) => formatDueDate(project.dueDate))).toEqual(['Jan 1, 2027'])
+    expect(projects.map((project) => formatShortDate(project.dueDate))).toEqual(['Jan 1, 2027'])
   })
 })

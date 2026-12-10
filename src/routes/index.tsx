@@ -6,9 +6,9 @@ import { Card, type CardState } from '../shared/ui/Card/Card'
 import { Field, type FieldProps } from '../shared/ui/Field/Field'
 import { cx } from '../shared/lib/cx'
 import { describeRequestError, isAccessDenied } from '../shared/lib/fetchJson'
+import { formatShortDate } from '../shared/lib/formatShortDate'
 import {
   filterProjects,
-  formatDueDate,
   projectsQuery,
   PROJECT_STATUS,
   projectsSearchSchema,
@@ -259,7 +259,7 @@ function ProjectList({ projects }: { projects: readonly Project[] }) {
             <Progress value={project.progress} />
           </div>
           <p className='text-sm whitespace-nowrap text-fg-muted tabular-nums md:col-span-3 md:text-right'>
-            Due {formatDueDate(project.dueDate)}
+            Due {formatShortDate(project.dueDate)}
           </p>
         </li>
       ))}

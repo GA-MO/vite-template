@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatUpdated, notePageSchema, notesSearchSchema } from './notes'
+import { notePageSchema, notesSearchSchema } from './notes'
 
 const validNote = {
   id: '0b5c3f86-6d3a-4f43-9a52-2a0e0c8a5f11',
@@ -70,11 +70,5 @@ describe('notesSearchSchema', () => {
     [{}, { state: undefined }]
   ])('reads %o as %o', (search, expected) => {
     expect(notesSearchSchema.parse(search)).toEqual(expected)
-  })
-})
-
-describe('formatUpdated', () => {
-  it('writes a short English date', () => {
-    expect(formatUpdated(new Date(2026, 11, 2))).toBe('Dec 2, 2026')
   })
 })
