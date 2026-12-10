@@ -21,6 +21,7 @@ package name resolves to TypeScript 6 for the tools that import its JavaScript A
 | oxlint `--type-aware` (tsgolint)  | no            | tsgolint embeds the TypeScript 7 checker                                    |
 | Storybook 11 server-side docgen   | yes           | "Projects on TypeScript 7.0 cannot use server-side docgen", 7.1 will        |
 | `scripts/conventions.ts`          | yes           | parses source files with `ts.createSourceFile` to find comments and classes |
+| `openapi-typescript` (ADR 014)    | yes           | prints the generated types with `ts.factory`; its peer range is TS 5        |
 | `tsc` for `typecheck` and `build` | no            | either version works                                                        |
 
 So TypeScript 6 cannot leave until Storybook supports 7.1. The choice is between one package

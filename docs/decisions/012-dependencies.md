@@ -30,6 +30,7 @@ Base UI and DayPicker load only on pages that use them, because routes are split
 | `@tanstack/router-plugin`                                                                                         | generates `routeTree.gen.ts`, splits route code |
 | `tailwindcss`, `@tailwindcss/vite`                                                                                | styling and the theme                           |
 | `@typescript/native` (TS 7), `typescript` (TS 6)                                                                  | type checking and the compiler API (ADR 005)    |
+| `openapi-typescript`                                                                                              | `bun run api:types`, 2.3 MB on disk (ADR 014)   |
 | `@types/react`, `@types/react-dom`, `@types/node`                                                                 | types                                           |
 | `oxlint`, `oxlint-tsgolint`                                                                                       | lint, type-aware (ADR 001)                      |
 | `prettier`, `prettier-plugin-tailwindcss`                                                                         | format and class order (ADR 001)                |

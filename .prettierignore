@@ -1,5 +1,5 @@
 bun.lock
-src/routeTree.gen.ts
+*.gen.ts
 storybook-static
 dist
 coverage

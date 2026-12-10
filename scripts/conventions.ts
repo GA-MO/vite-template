@@ -232,14 +232,11 @@ function asRecord(value: unknown): Record<string, unknown> {
 }
 
 const CHECKED_EXTENSIONS = new Set(['.ts', '.tsx', '.css'])
-const GENERATED = new Set(['routeTree.gen.ts'])
 
 export function listSourceFiles(root: string, directories: readonly string[]): string[] {
   return directories.flatMap((directory) =>
     readdirSync(path.join(root, directory), { recursive: true, encoding: 'utf8' })
-      .filter(
-        (file) => CHECKED_EXTENSIONS.has(path.extname(file)) && !GENERATED.has(path.basename(file))
-      )
+      .filter((file) => CHECKED_EXTENSIONS.has(path.extname(file)) && !file.endsWith('.gen.ts'))
       .map((file) => path.join(directory, file))
   )
 }
