@@ -75,16 +75,6 @@ const runSchema = z.object({
 
 type Run = z.infer<typeof runSchema>
 
-const VALUE_FLAGS = new Set([
-  '--port',
-  '--api-url',
-  '--bun-backend',
-  '--name',
-  '--widths',
-  '--wait',
-  '--click',
-  '--fill'
-])
 const SWITCH_FLAGS = new Set(['--storybook'])
 const STEP_FLAGS = new Set(['--wait', '--click', '--fill'])
 const FLAGS_BY_COMMAND: Record<Command['kind'], ReadonlySet<string>> = {
@@ -128,7 +118,7 @@ export function parseCommand(
       continue
     }
     const value = rest[index + 1]
-    if (!VALUE_FLAGS.has(token) || value === undefined || value.startsWith('--'))
+    if (value === undefined || value.startsWith('--'))
       throw new VerifyInputError(`${token} needs a value.\n${USAGE}`)
     flags.push({ flag: token, value })
     index++
@@ -176,11 +166,7 @@ export function parseCommand(
     port: port ?? (env['TWIN_PORT'] ? parsePort(env['TWIN_PORT'], 'TWIN_PORT') : undefined),
     target: isStorybook ? 'storybook' : 'app',
     backend: parseBackend(
-      apiUrl === undefined && bunBackend === undefined && !isStorybook && env['API_URL']
-        ? { url: env['API_URL'], source: 'API_URL' }
-        : apiUrl === undefined
-          ? undefined
-          : { url: apiUrl, source: '--api-url' },
+      apiUrlInput(apiUrl, bunBackend !== undefined || isStorybook ? undefined : env['API_URL']),
       bunBackend
     )
   }
@@ -189,6 +175,14 @@ export function parseCommand(
 interface ApiUrlInput {
   url: string
   source: '--api-url' | 'API_URL'
+}
+
+function apiUrlInput(
+  flag: string | undefined,
+  fromEnv: string | undefined
+): ApiUrlInput | undefined {
+  if (flag !== undefined) return { url: flag, source: '--api-url' }
+  return fromEnv ? { url: fromEnv, source: 'API_URL' } : undefined
 }
 
 function parseBackend(api: ApiUrlInput | undefined, bunBackend: string | undefined): Backend {
@@ -512,7 +506,7 @@ async function start(command: Extract<Command, { kind: 'start' }>) {
 
 async function launch(command: Extract<Command, { kind: 'start' }>, run: Run, binary: string) {
   const { port } = run
-  const env: NodeJS.ProcessEnv = { ...process.env }
+  const { API_URL: _ignored, ...env }: NodeJS.ProcessEnv = process.env
   const viteArgs = ['--port', String(port), '--strictPort']
   if (command.backend.kind === 'url') {
     env['API_URL'] = command.backend.url

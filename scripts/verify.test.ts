@@ -124,6 +124,9 @@ describe('parseCommand', () => {
       /Storybook does not/
     )
     expect(() => parse(['start', '--bun-backend', ' '])).toThrow(/--bun-backend needs a directory/)
+    expect(() =>
+      parse(['start', '--bun-backend', ''], { API_URL: 'http://localhost:4000' })
+    ).toThrow(/--bun-backend needs a directory/)
   })
 
   it.each([
