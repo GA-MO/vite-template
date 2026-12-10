@@ -31,6 +31,20 @@ describe('parseCommand', () => {
     })
   })
 
+  it('records API_URL from the environment as the backend it proxies to', () => {
+    expect(parse(['start'], { API_URL: 'http://localhost:4000' })).toMatchObject({
+      backend: { kind: 'url', url: 'http://localhost:4000' }
+    })
+    expect(
+      parse(['start', '--api-url', 'http://localhost:5000'], { API_URL: 'http://localhost:4000' })
+    ).toMatchObject({ backend: { kind: 'url', url: 'http://localhost:5000' } })
+    expect(parse(['start', '--storybook'], { API_URL: 'http://localhost:4000' })).toMatchObject({
+      backend: { kind: 'sample' }
+    })
+    expect(parse(['start'], { API_URL: '' })).toMatchObject({ backend: { kind: 'sample' } })
+    expect(() => parse(['start'], { API_URL: 'localhost:4000' })).toThrow(/API_URL must be/)
+  })
+
   it('starts Storybook', () => {
     expect(parse(['start', '--storybook'])).toMatchObject({ target: 'storybook' })
   })
@@ -118,6 +132,10 @@ describe('parseCommand', () => {
     [['shot', 'notes'], /Pass a path on this app/],
     [['shot', 'https://example.com/'], /Pass a path on this app/],
     [['shot', '//example.com/x'], /Pass a path on this app/],
+    [['shot', '//'], /Pass a path on this app/],
+    [['shot', '///'], /Pass a path on this app/],
+    [['shot', '/\\'], /Pass a path on this app/],
+    [['shot', '//:99999/x'], /Pass a path on this app/],
     [['shot', '/\\example.com/x'], /Pass a path on this app/],
     [['shot', '/\\\\example.com'], /Pass a path on this app/],
     [['shot', '/', '--widths', ''], /--widths takes whole numbers/],

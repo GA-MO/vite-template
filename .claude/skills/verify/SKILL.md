@@ -30,8 +30,9 @@ bun run verify start [--port N] [--api-url URL | --bun-backend DIR] [--storybook
   below 1024 are refused. It refuses a port that something else already answers on.
 - **Sample data** (no flag). `/` reads `public/api/projects.json`. `/notes` calls the backend, so
   with no backend it shows its error state ("We could not reach the server"). That is expected.
-- **Backend by URL.** `--api-url http://localhost:3000` sets `API_URL`, and `/backend/...` is
-  proxied there. Start and stop that backend yourself, the way its own README says.
+- **Backend by URL.** `--api-url http://localhost:3000` (or `API_URL` already in the
+  environment) proxies `/backend/...` there. Start and stop that backend yourself, the way its own
+  README says.
 - **Bun backend on a socket.** `--bun-backend ../bun-template` runs `bun run dev` in that
   checkout with its server on a unix socket, and proxies `/backend/...` to the socket. Use it when
   you may hold only one port. `stop` stops the backend too. The checkout needs `bun install`

@@ -175,17 +175,29 @@ export function parseCommand(
     kind,
     port: port ?? (env['TWIN_PORT'] ? parsePort(env['TWIN_PORT'], 'TWIN_PORT') : undefined),
     target: isStorybook ? 'storybook' : 'app',
-    backend: parseBackend(apiUrl, bunBackend)
+    backend: parseBackend(
+      apiUrl === undefined && bunBackend === undefined && !isStorybook && env['API_URL']
+        ? { url: env['API_URL'], source: 'API_URL' }
+        : apiUrl === undefined
+          ? undefined
+          : { url: apiUrl, source: '--api-url' },
+      bunBackend
+    )
   }
 }
 
-function parseBackend(apiUrl: string | undefined, bunBackend: string | undefined): Backend {
-  if (apiUrl !== undefined) {
-    if (!URL.canParse(apiUrl) || !/^https?:$/.test(new URL(apiUrl).protocol))
+interface ApiUrlInput {
+  url: string
+  source: '--api-url' | 'API_URL'
+}
+
+function parseBackend(api: ApiUrlInput | undefined, bunBackend: string | undefined): Backend {
+  if (api !== undefined) {
+    if (!URL.canParse(api.url) || !/^https?:$/.test(new URL(api.url).protocol))
       throw new VerifyInputError(
-        `--api-url must be an http or https URL, such as http://localhost:3000. Got "${apiUrl}".`
+        `${api.source} must be an http or https URL, such as http://localhost:3000. Got "${api.url}".`
       )
-    return { kind: 'url', url: apiUrl }
+    return { kind: 'url', url: api.url }
   }
   if (bunBackend !== undefined) {
     if (bunBackend.trim() === '') throw new VerifyInputError('--bun-backend needs a directory.')
@@ -206,7 +218,11 @@ export function parsePort(raw: string, source: string): number {
 const PATH_BASE = 'http://localhost'
 
 export function parsePath(raw: string): string {
-  if (!raw.startsWith('/') || new URL(raw, PATH_BASE).origin !== PATH_BASE)
+  if (
+    !raw.startsWith('/') ||
+    !URL.canParse(raw, PATH_BASE) ||
+    new URL(raw, PATH_BASE).origin !== PATH_BASE
+  )
     throw new VerifyInputError(
       `Pass a path on this app that starts with one slash, such as /notes?state=error. Got "${raw}".`
     )
@@ -269,7 +285,10 @@ function signal(target: number, name: NodeJS.Signals | 0): boolean {
 
 function stampOf(pid: number): string {
   try {
-    return execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], { encoding: 'utf8' }).trim()
+    return execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
+      encoding: 'utf8',
+      env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' }
+    }).trim()
   } catch {
     return ''
   }
@@ -357,7 +376,14 @@ function spawnOwned(
     child.once('error', () => undefined)
     child.unref()
     if (child.pid === undefined) throw new Error(`Could not start ${command}. See ${logFile}.`)
-    return { pid: child.pid, stamp: stampOf(child.pid) }
+    const stamp = stampOf(child.pid)
+    if (stamp === '') {
+      signal(-child.pid, 'SIGKILL')
+      throw new Error(
+        `Started ${command} but could not read its start time with ps, so stopped it.`
+      )
+    }
+    return { pid: child.pid, stamp }
   } finally {
     closeSync(log)
   }
@@ -530,7 +556,7 @@ function describeRun(run: Run): string {
   if (run.target === 'storybook') return 'Storybook'
   if (run.backend.kind === 'url') return `app, /backend → ${run.backend.url}`
   if (run.backend.kind === 'bun') return `app, /backend → bun run dev in ${run.backend.dir}`
-  return 'app, sample data; /backend → API_URL or http://localhost:3000'
+  return 'app, sample data; /backend → http://localhost:3000'
 }
 
 async function saveRun(run: Run) {
