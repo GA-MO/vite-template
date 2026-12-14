@@ -4,7 +4,7 @@ Date: 2026-12-10. Status: accepted.
 
 Runtime sizes are minified and gzipped (`bun build --minify --target browser`, then `gzip -9`),
 for the exports the template imports, React external except in its own row. The whole app entry
-chunk is 121.9 kB gzip (`vite build`, `gzip -9`).
+chunk is 124.8 kB gzip (`vite build`, `gzip -9`).
 
 ## Runtime
 
