@@ -17,7 +17,10 @@ step() { printf '\n→ %s\n' "$1"; }
 step "copy the template into $SANDBOX"
 cd "$REPO_ROOT"
 git ls-files -z --cached --others --exclude-standard --deduplicate |
-  while IFS= read -r -d '' file; do if [[ -e "$file" ]]; then printf '%s\0' "$file"; fi; done |
+  while IFS= read -r -d '' file; do
+    case "${file##*/}" in .env.example) ;; .env*) continue ;; esac
+    if [[ -e "$file" ]]; then printf '%s\0' "$file"; fi
+  done |
   rsync -a --from0 --files-from=- ./ "$SANDBOX/"
 cd "$SANDBOX"
 

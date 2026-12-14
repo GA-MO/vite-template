@@ -5,7 +5,8 @@ coverage
 *.tsbuildinfo
 *.log
 .DS_Store
-.env*.local
+.env*
+!.env.example
 .vitest-attachments
 __screenshots__
 .verify
