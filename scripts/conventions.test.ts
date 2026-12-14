@@ -6,6 +6,7 @@ import {
   findBoundaryViolations,
   findClassTokens,
   findComments,
+  findLintDisableProblems,
   listRootFiles,
   listSourceFiles,
   loadClassChecker,
@@ -46,7 +47,11 @@ describe('findComments', () => {
   it.each([
     ['a URL in a string', "const url = 'https://example.com/a'"],
     ['a ts-expect-error directive', '// @ts-expect-error testing a bad call\nconst a = 1'],
-    ['an oxlint directive', '// oxlint-disable-next-line no-console\nconsole.log(1)'],
+    [
+      'an oxlint directive',
+      '// oxlint-disable-next-line no-console -- prints the smoke result\nconsole.log(1)'
+    ],
+    ['an oxlint enable directive', '// oxlint-enable no-console\nconst a = 1'],
     ['a prettier directive', '// prettier-ignore\nconst a = 1'],
     ['a regular expression', 'const pattern = /\\/\\*/'],
     ['slashes in JSX text', 'const a = <p>// not a comment</p>']
@@ -56,6 +61,76 @@ describe('findComments', () => {
 
   it('flags CSS comments', () => {
     expect(findComments('a.css', 'a {\n  /* note */\n  color: red;\n}')).toHaveLength(1)
+  })
+})
+
+describe('findLintDisableProblems', () => {
+  it.each([
+    '// oxlint-disable-next-line no-console -- the CLI prints its result',
+    '/* oxlint-disable-next-line no-console -- the CLI prints its result */',
+    '// oxlint-disable-line eslint/no-console, unicorn/no-null -- the API returns null',
+    '/* oxlint-disable react/no-danger -- the HTML comes from our own Markdown build */',
+    '// oxlint-enable no-console'
+  ])('allows %s', (directive) => {
+    expect(findLintDisableProblems('a.ts', `${directive}\nconst a = 1`)).toEqual([])
+  })
+
+  it.each([
+    ['no rule', '// oxlint-disable-next-line', /name the rules/],
+    ['no reason', '// oxlint-disable-next-line no-console', /name the rules/],
+    ['an empty reason', '// oxlint-disable-next-line no-console --', /name the rules/],
+    ['a blank reason', '// oxlint-disable-next-line no-console --   ', /name the rules/],
+    ['a whole file', '/* oxlint-disable */', /name the rules/],
+    ['no space after the slashes', '//oxlint-disable-next-line', /name the rules/],
+    ['a reason but no rule', '// oxlint-disable-next-line -- just this once', /name the rules/],
+    ['dashes as the rule', '// oxlint-disable-next-line -- -- just this once', /name the rules/],
+    [
+      'an empty rule in the list',
+      '// oxlint-disable-line no-console,, -- legacy',
+      /name the rules/
+    ],
+    ['a trailing comma', '// oxlint-disable-line no-console, -- legacy', /name the rules/],
+    [
+      'an empty reason in a block',
+      '/* oxlint-disable-next-line no-console -- */',
+      /name the rules/
+    ],
+    ['a block over several lines', '/*\n  oxlint-disable\n*/', /name the rules/],
+    [
+      'no-floating-promises',
+      '// oxlint-disable-next-line typescript/no-floating-promises -- fire and forget',
+      /no-floating-promises cannot be disabled/
+    ],
+    [
+      'no-explicit-any among others',
+      '// oxlint-disable-next-line no-console, @typescript-eslint/no-explicit-any -- legacy',
+      /no-explicit-any cannot be disabled/
+    ],
+    [
+      'no-explicit-any for a block',
+      '/* oxlint-disable no-explicit-any -- generated code */',
+      /no-explicit-any cannot be disabled/
+    ]
+  ])('flags %s', (_, directive, problem) => {
+    const found = findLintDisableProblems('a.tsx', `${directive}\nconst a = 1`)
+    expect(found).toHaveLength(1)
+    expect(found[0]?.text).toMatch(problem)
+  })
+
+  it('flags a directive inside JSX', () => {
+    const source = 'const a = <div>{/* oxlint-disable */}</div>'
+    expect(findLintDisableProblems('a.tsx', source)).toHaveLength(1)
+  })
+
+  it('reports each bad directive on its own line', () => {
+    const source = 'const a = 1\n// oxlint-disable-next-line\nconst b = 2\n/* oxlint-disable */'
+    expect(findLintDisableProblems('a.ts', source).map(({ line }) => line)).toEqual([2, 4])
+  })
+
+  it('ignores the words inside strings and CSS', () => {
+    expect(findLintDisableProblems('a.ts', "const a = '// oxlint-disable'")).toEqual([])
+    expect(findLintDisableProblems('a.css', '/* oxlint-disable */')).toEqual([])
+    expect(findLintDisableProblems('a.ts', '')).toEqual([])
   })
 })
 
@@ -192,6 +267,10 @@ describe('project conventions', () => {
 
   it.each(files)('%s has no comments', (file) => {
     expect(findComments(file, readSource(ROOT, file))).toEqual([])
+  })
+
+  it.each(files)('%s disables lint rules only by name, with a reason', (file) => {
+    expect(findLintDisableProblems(file, readSource(ROOT, file))).toEqual([])
   })
 
   it.each(uiFiles)('%s uses only theme classes', (file) => {

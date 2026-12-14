@@ -5,7 +5,12 @@ import path from 'node:path'
 import { __unstable__loadDesignSystem } from 'tailwindcss'
 import ts from 'typescript'
 
-const TOOL_DIRECTIVE = /^\/[/*]\s*(@ts-expect-error|oxlint-disable|prettier-ignore|\/\s*<reference)/
+const TOOL_DIRECTIVE =
+  /^\/[/*]\s*(@ts-expect-error|oxlint-disable|oxlint-enable|prettier-ignore|\/\s*<reference)/
+const LINT_DISABLE = /^\/[/*]\s*oxlint-disable/
+const JUSTIFIED_LINT_DISABLE =
+  /^\/[/*]\s*oxlint-disable(-next-line|-line)?\s+(?<rules>[\w@][\w@/-]*(\s*,\s*[\w@][\w@/-]*)*)\s+--\s+\S/
+const LOCKED_LINT_RULES = new Set(['no-floating-promises', 'no-explicit-any'])
 const CLASS_HOLDER = /^(className|classNames)$/
 const CLASS_TABLE = /(^|_)CLASS(ES)?$/
 const CLASS_FUNCTIONS = new Set(['cx'])
@@ -30,6 +35,31 @@ export interface Violation {
 
 export function findComments(fileName: string, source: string): Violation[] {
   if (fileName.endsWith('.css')) return findCssComments(source)
+  return findScriptComments(fileName, source).filter(
+    (comment) => !TOOL_DIRECTIVE.test(comment.text)
+  )
+}
+
+export function findLintDisableProblems(fileName: string, source: string): Violation[] {
+  if (fileName.endsWith('.css')) return []
+  return findScriptComments(fileName, source).flatMap(({ line, text }) => {
+    const problem = lintDisableProblem(text)
+    return problem ? [{ line, text: `${text}: ${problem}` }] : []
+  })
+}
+
+function lintDisableProblem(comment: string): string | undefined {
+  if (!LINT_DISABLE.test(comment)) return undefined
+  const rules = JUSTIFIED_LINT_DISABLE.exec(comment.replace(/\*\/$/, ''))?.groups?.['rules']
+  if (!rules) return 'name the rules and give the reason after --'
+  const locked = rules
+    .split(',')
+    .map((rule) => rule.trim())
+    .filter((rule) => LOCKED_LINT_RULES.has(rule.split('/').at(-1) ?? rule))
+  return locked.length > 0 ? `${locked.join(', ')} cannot be disabled` : undefined
+}
+
+function findScriptComments(fileName: string, source: string): Violation[] {
   const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true)
   const ranges = new Map<number, ts.CommentRange>()
   const jsxText: ts.Node[] = []
@@ -51,7 +81,6 @@ export function findComments(fileName: string, source: string): Violation[] {
       line: file.getLineAndCharacterOfPosition(range.pos).line + 1,
       text: source.slice(range.pos, range.end)
     }))
-    .filter((comment) => !TOOL_DIRECTIVE.test(comment.text))
     .toSorted((a, b) => a.line - b.line)
 }
 
