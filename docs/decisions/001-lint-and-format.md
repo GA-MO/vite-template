@@ -4,7 +4,7 @@ Date: 2026-12-09, re-measured on this repository 2026-12-10. Status: accepted.
 
 ## Decision
 
-- Lint with **oxlint 1.96** (the newest release past the 7-day cooldown, see ADR 010) and type-aware rules through **oxlint-tsgolint 7** (`oxlint --type-aware`).
+- Lint with **oxlint 1.97** (the newest release past the 7-day cooldown, see ADR 010) and type-aware rules through **oxlint-tsgolint 7** (`oxlint --type-aware`).
 - Format with **Prettier 3.10** and `prettier-plugin-tailwindcss` for class order.
 - No ESLint and no Biome.
 
