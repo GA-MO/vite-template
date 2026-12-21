@@ -12,7 +12,7 @@ chunk is 124.8 kB gzip (`vite build`, `gzip -9`).
 | ------------------------ | ------- | ------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | `react`, `react-dom`     | 19.3.1  | 65.4 kB                                                                         | the UI library                                           |
 | `@tanstack/react-router` | 1.171.0 | 28.0 kB                                                                         | typed routes and search params, code splitting (ADR 002) |
-| `@tanstack/react-query`  | 5.108.7 | 10.1 kB                                                                         | server state (ADR 006)                                   |
+| `@tanstack/react-query`  | 5.108.7 | 11.2 kB                                                                         | server state (ADR 006)                                   |
 | `zod` (`zod/mini`)       | 4.6.7   | 7.4 kB                                                                          | parse data at the boundary (ADR 003)                     |
 | `@base-ui/react`         | 1.9.0   | 9.2 kB Field, 22.9 kB Dialog, 40.3 kB Popover, 44.5 kB Select, 62.0 kB all four | accessible primitives (ADR 007)                          |
 | `@tanstack/react-table`  | 9.3.1   | 11.8 kB                                                                         | `DataTable` sorting and row models (ADR 008)             |
