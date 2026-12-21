@@ -33,7 +33,7 @@ itself.
 
 ## Size
 
-10.1 kB gzip for the exports the template uses, measured with `bun build --minify` and
+11.2 kB gzip for the exports the template uses, measured with `bun build --minify` and
 `gzip -9`, React external.
 
 ## Adding a client store later
