@@ -78,8 +78,7 @@ export function newestAllowed(packument: Packument, now: Date): string {
   const cutoff = now.getTime() - COOLDOWN_DAYS * DAY_MS
   const candidates = Object.entries(packument.time).flatMap(([version, published]) => {
     const versionParts = parts(version)
-    if (!versionParts || versionParts[0] !== latestParts[0]) return []
-    if (compare(versionParts, latestParts) > 0) return []
+    if (!versionParts || compare(versionParts, latestParts) > 0) return []
     if (Date.parse(published) > cutoff) return []
     return [{ version, versionParts }]
   })
@@ -93,7 +92,7 @@ export function classify(pinned: string, latest: string, allowed: string): Statu
   const allowedParts = parts(allowed)
   if (!pinnedParts || !latestParts || !allowedParts)
     throw new Error(`cannot compare ${pinned} with ${latest}`)
-  if (pinnedParts[0] < latestParts[0]) return { kind: 'major-behind', latest }
+  if (pinnedParts[0] < allowedParts[0]) return { kind: 'major-behind', latest }
   if (compare(pinnedParts, allowedParts) > 0) return { kind: 'too-new', allowed }
   if (compare(pinnedParts, allowedParts) < 0) return { kind: 'patch-behind', allowed }
   if (pinned === latest) return { kind: 'latest' }

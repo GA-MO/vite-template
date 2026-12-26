@@ -71,9 +71,17 @@ describe('newestAllowed', () => {
     expect(newestAllowed(doc, NOW)).toBe('2.0.0')
   })
 
-  it('falls back to latest when the whole major is younger than the cooldown', () => {
-    expect(newestAllowed(packument('3.0.0', { '3.0.0': '2026-12-09T00:00:00Z' }), NOW)).toBe(
-      '3.0.0'
+  it('stays on the last major while the whole new one is younger than the cooldown', () => {
+    const doc = packument('3.0.0', {
+      '2.4.0': '2026-11-01T00:00:00Z',
+      '3.0.0': '2026-12-09T00:00:00Z'
+    })
+    expect(newestAllowed(doc, NOW)).toBe('2.4.0')
+  })
+
+  it('takes latest when nothing of the package has passed the cooldown', () => {
+    expect(newestAllowed(packument('1.0.0', { '1.0.0': '2026-12-09T00:00:00Z' }), NOW)).toBe(
+      '1.0.0'
     )
   })
 
@@ -86,6 +94,7 @@ describe('classify', () => {
   it.each([
     ['2.1.1', '2.1.1', '2.1.1', 'latest'],
     ['2.1.1', '2.1.2', '2.1.1', 'cooldown'],
+    ['2.4.0', '3.0.0', '2.4.0', 'cooldown'],
     ['2.1.0', '2.1.2', '2.1.1', 'patch-behind'],
     ['2.1.2', '2.1.2', '2.1.1', 'too-new'],
     ['1.9.9', '2.1.2', '2.1.1', 'major-behind']
